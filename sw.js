@@ -1,0 +1,11 @@
+/* HR Assistant v83.fa1baf: keeps every file on the laptop so the system opens without internet */
+const V = "hr-83.fa1baf", FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "b-det.txt", "b-rec.txt", "b-wasm.txt", "tess-ara.txt", "tess-core.txt", "tess-eng.txt"];
+self.addEventListener("install", (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(FILES))); });
+self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.indexOf("hr-") === 0 && k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener("message", (e) => { if (e.data === "skip") self.skipWaiting(); });
+self.addEventListener("fetch", (e) => {
+  const r = e.request; if (r.method !== "GET") return;
+  const u = new URL(r.url); if (u.origin !== location.origin) return;
+  if (r.mode === "navigate") { e.respondWith(caches.open(V).then((c) => c.match("index.html")).then((m) => m || fetch(r))); return; }
+  e.respondWith(caches.open(V).then((c) => c.match(r, { ignoreSearch: true })).then((m) => m || fetch(r)));
+});
