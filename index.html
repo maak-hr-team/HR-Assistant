@@ -20,7 +20,7 @@
    when a newer version is uploaded, a notice offers «تحديث الآن». Data stays in this browser as before. */
 (function () {
   "use strict";
-  window.HR_BUILD = "86.9696eb";
+  window.HR_BUILD = "87.22677e";
   if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
   let want = false;
   function banner(w) {
@@ -12954,6 +12954,7 @@ initCaps();
       return { joiner: js[0] || null, leaver: ls[0] || null, emp };
     },
     setTitleAllowances: async (en, tr, mo) => { const t = findTitle(S.settings, en); if (!t) return false; t.transport = +tr || 0; t.mobile = +mo || 0; await saveDoc("config/settings", S.settings); render(); return true; },
+    setTitleSalaries: async (en, arr) => { const t = findTitle(S.settings, en); if (!t) return false; t.salaries = (arr || []).map(Number).filter((x) => x > 0); await saveDoc("config/settings", S.settings); render(); return true; },
     hiring: () => S.hiring,
     hiringMeta: () => S.hiringMeta,
     leaversMeta: () => S.leaversMeta,
@@ -14628,14 +14629,17 @@ window.RH=(()=>{
     let changed = false;
     for (const o of $("job").options) {
       if (!o.value) continue;
-      const t = JL.findTitle(jobTitle(o.value)); if (!t) continue;
-      const list = t.salaries && t.salaries.length ? t.salaries.map((s) => String(+s + (+t.transport || 0) + (+t.mobile || 0))) : null;
+      const t = JL.findTitle(jobTitle(o.value));
+      const mine = (window.CT_SAL_MAP && window.CT_SAL_MAP()[o.value]) || null;
+      if (!t && !(mine && mine.length)) continue;
+      const list = t ? (t.salaries && t.salaries.length ? t.salaries.map((s) => String(+s + (+t.transport || 0) + (+t.mobile || 0))) : null) : mine.map(String);
       const before = JSON.stringify(SALARIES[o.value] || null);
       if (list) SALARIES[o.value] = list; else delete SALARIES[o.value];
       if (before !== JSON.stringify(list)) changed = true;
     }
     if (changed && $("job").value) syncSalary();
   }
+  window.CT_SYNC_SCALES = syncScales; window.CT_JOBTITLE = jobTitle;
 
   /* ---------- the hiring report ---------- */
   function applyHiring(hr, how) {
@@ -20386,6 +20390,8 @@ html[data-ui="en"] .pv-body,html[data-ui="en"] .paperscale,html[data-ui="en"] .s
   add({p:"#docs.ct",t:"block",l:"قوالب العقود",r:()=>window.HR_TPL_UI?window.HR_TPL_UI.docsBlock("ct"):""});
   grp("docs","ctlists","خانات العقد: القوائم المنسدلة","اجعل خانة «الوظيفة» أو «الإدارة» أو «المرتب» أو Grade قائمة تختار منها، مع بقاء الكتابة اليدوية متاحة",'<path d="M4 6h16M4 12h16M4 18h10"/><path d="m17 16 2 2 2-2"/>');
   add({p:"#docs.ctlists",t:"block",l:"القوائم المنسدلة",r:()=>window.HR_CTLISTS?window.HR_CTLISTS.settingsBlock():""});
+  grp("docs","ctsal","ربط الوظيفة بالراتب","عند اختيار الوظيفة في العقد يظهر راتبها وحده، فلا يخطئ أحد في كتابته",'<path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/>');
+  add({p:"#docs.ctsal",t:"block",l:"رواتب الوظائف",r:()=>window.HR_CTSAL?window.HR_CTSAL.settingsBlock():""});
   grp("docs","ctbranch","الفروع في قائمة Location","أضف فرعًا من شيت المانباور أو احذف فرعًا من القائمة التي تظهر في مراجعة التعيين",'<path d="M12 21s-6-5.2-6-10a6 6 0 0 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>');
   add({p:"#docs.ctbranch",t:"block",l:"الفروع",r:()=>window.HR_BRANCHLIST?window.HR_BRANCHLIST.settingsBlock():""});
   grp("docs","let","الخطابات والإنذارات","HR Letter، وإنذارا الانقطاع، وإنهاء فترة الاختبار، وإخطار الجزاء",IC.letters);
@@ -20420,7 +20426,7 @@ html[data-ui="en"] .pv-body,html[data-ui="en"] .paperscale,html[data-ui="en"] .s
   add({p:"#nt.hc",t:"block",l:"تنبيهات Headcount",r:()=>blkNotif(["Headcount","الملفات"])});
   grp("letters","nt","تنبيهات HR Letter","",IC.notif);
   add({p:"#nt.letters",t:"block",l:"تنبيهات HR Letter",r:()=>blkNotif(["HR Letter"])});
-  { const MOVE={"docs.ct":["ct","tpl"],"docs.ctlists":["ct","lists"],"docs.ctbranch":["ct","branch"],"docs.let":["letters","tpl"],"docs.penreg":["letters","pen"],
+  { const MOVE={"docs.ct":["ct","tpl"],"docs.ctlists":["ct","lists"],"docs.ctsal":["ct","sal"],"docs.ctbranch":["ct","branch"],"docs.let":["letters","tpl"],"docs.penreg":["letters","pen"],
       "sheets.hc":["hc","sheet"],"reports.monthly":["hc","report"],"reports.secs":["hc","repsecs"],"sheets.slip":null};
     GDEF.forEach(g=>{const m=MOVE[g.cat+"."+g.k];if(m===undefined)return;if(m===null){g.cat="_";return}g.cat=m[0];g.k=m[1]});
     for(let i=S.length-1;i>=0;i--){const e=S[i],m=MOVE[e.cat+"."+e.grp];if(m===undefined)continue;if(m===null){S.splice(i,1);continue}e.cat=m[0];e.grp=m[1]}
@@ -23840,7 +23846,7 @@ window.CT_PENDING = (function () {
 
   /* ---------- UI ---------- */
   const BTNS = [
-    ["ct-prBtn", "Contract", "طباعة العقد مباشرة دون تنزيل"],
+    ["ct-prBtn", "Contract", "تنزيل العقد بصيغة Word"],
     ["ct-prMezaBtn", "Meeza", "طباعة خطاب كارت ميزة مباشرة دون تنزيل"],
     ["ct-prFormsBtn", "Hiring Forms", "طباعة نماذج التعيين (A4)"],
     ["ct-prSi1Btn", "Form 1", "طباعة استمارة 1 للتأمينات الاجتماعية (وجهان)"]
@@ -23916,7 +23922,7 @@ window.CT_PENDING = (function () {
     const t = e.target.closest("button"); if (!t) return;
     const c = cfg();
     switch (t.id) {
-      case "ct-prBtn": closePops(); return run(["contract"], "العقد");
+      case "ct-prBtn": closePops(); return $("ct-dlBtn").click();
       case "ct-prMezaBtn": closePops(); return run(["meza"], "خطاب كارت ميزة");
       case "ct-prFormsBtn": { closePops(); const ids = formsSel(); if (!ids.length) { status("اختر نموذجًا واحدًا على الأقل من خيارات الطباعة.", "bad"); return togglePop("ct-optMenu"); } return run(ids, "نماذج التعيين"); }
       case "ct-prSi1Btn": closePops(); return run(["si1"], "استمارة 1");
@@ -27947,6 +27953,83 @@ function strip(on){var ic=document.querySelector("#uxTop .ux-icons"),top=documen
 function apply(){document.documentElement.classList.toggle("hrm",mq.matches);strip(mq.matches);if(mq.matches)build()}
 (mq.addEventListener?mq.addEventListener("change",apply):mq.addListener(apply));
 var n=0,t=setInterval(function(){apply();if(++n>60)clearInterval(t)},500);
+})();
+</script><style id="hrCtSalCss">.ctsal-it b{font-size:13px;color:#0F2A44;padding:2px 0;direction:ltr}
+.ctsal-note{margin:0 16px 12px;font-size:12.5px;color:#475569;line-height:1.8;background:#F1F6FD;border:1px solid #D6E4F7;border-radius:12px;padding:10px 14px}
+.ctsal-sub{font-size:11.5px;font-weight:600;color:#64748B}
+html[data-theme=dark] .ctsal-it b{color:#c4dcf2}
+html[data-theme=dark] .ctsal-note{background:#18283f;border-color:#273b5b;color:#91a6c4}
+html[data-theme=dark] .ctsal-sub{color:#91a6c4}
+</style><script id="hrCtSalJs">(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const G = (p, d) => (window.HR_SET ? window.HR_SET.get(p, d) : d), S = (p, v) => window.HR_SET && window.HR_SET.set(p, v);
+  const KEY = "ct.salaryByJob";
+  const map = () => { const v = G(KEY); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; };
+  window.CT_SAL_MAP = map;
+  const jobs = () => (window.HR_CTLISTS ? window.HR_CTLISTS.listOf("job") : []);
+  const num = (v) => Number(String(v).replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 1632).replace(/[,\s]/g, ""));
+  const fmt = (n) => Number(n).toLocaleString("en-US");
+  /* a job that exists in the Joiner scale reads and writes that scale (one source); any other job keeps its own list here */
+  function info(job) {
+    const J = window.JL_BRIDGE, jt = window.CT_JOBTITLE ? window.CT_JOBTITLE(job) : "", t = jt && J ? J.findTitle(jt) : null;
+    if (t) { const a = (+t.transport || 0) + (+t.mobile || 0); return { t, a, en: t.en, list: (t.salaries || []).map((x) => +x + a) }; }
+    return { t: null, a: 0, en: "", list: (map()[job] || []).map(Number) };
+  }
+  async function save(job, list) {
+    list = [...new Set(list.map(Number).filter((x) => x > 0))].sort((a, b) => a - b);
+    const i = info(job);
+    if (i.t) {
+      const base = list.map((x) => x - i.a);
+      if (base.some((x) => x <= 0)) return "الراتب أقل من بدلات هذه الوظيفة (" + fmt(i.a) + ").";
+      await window.JL_BRIDGE.setTitleSalaries(i.en, base);
+    } else {
+      const m = Object.assign({}, map()); if (list.length) m[job] = list; else delete m[job];
+      S(KEY, Object.keys(m).length ? m : undefined);
+    }
+    if (window.CT_SYNC_SCALES) window.CT_SYNC_SCALES();
+    return "";
+  }
+  function rowHTML(job, idx) {
+    const i = info(job);
+    return `<div class="ctl-f" data-ctsal="${idx}">
+      <h5>${esc(job)}${i.list.length ? `<small>${i.list.length === 1 ? "راتب واحد" : i.list.length + " رواتب"}</small>` : ""}</h5>
+      <p>${i.list.length ? (i.list.length === 1 ? "يُكتب هذا الراتب تلقائيًا عند اختيار الوظيفة." : "عند اختيار الوظيفة تختار الراتب من هذه القائمة فقط.") : "لا راتب محدد لهذه الوظيفة، فيُكتب المرتب يدويًا في العقد."}${i.a ? ` <span class="ctsal-sub">(البدلات الثابتة ${fmt(i.a)} داخل الإجمالي)</span>` : ""}</p>
+      <div class="ctl-items">${i.list.length ? i.list.map((v, k) => `<span class="ctl-it ctsal-it"><b>${fmt(v)}</b><button type="button" data-ctsaldel="${idx}|${k}" aria-label="حذف ${fmt(v)}">×</button></span>`).join("") : `<span class="ctl-empty">لا توجد رواتب بعد.</span>`}</div>
+      <div class="ctl-add"><input class="hs-in" data-ctsalnew="${idx}" inputmode="numeric" autocomplete="off" placeholder="الراتب الإجمالي، مثل 6900" aria-label="راتب جديد لوظيفة ${esc(job)}"><button type="button" class="hs-b" data-ctsaladd="${idx}">إضافة راتب</button></div>
+      <div class="ctl-empty" data-ctsalmsg="${idx}" style="margin-top:6px;color:#B42318"></div>
+    </div>`;
+  }
+  function settingsBlock() {
+    const L = jobs();
+    return `<div id="ctsalBlk"><div class="ctsal-note">اكتب لكل وظيفة راتبها الإجمالي في العقد. إذا كان لها راتب واحد يظهر وحده، وإذا كان لها أكثر من راتب تختار بينها، فلا يضع أحد راتبًا خطأ.</div>${L.length ? L.map(rowHTML).join("") : '<div class="ctl-empty" style="margin:0 16px">لا توجد وظائف في قائمة الوظائف. أضفها أولًا من «القوائم المنسدلة».</div>'}</div>`;
+  }
+  function redraw(idx, focus) {
+    const box = document.querySelector(`[data-ctsal="${idx}"]`), job = jobs()[idx]; if (!box || job == null) return;
+    const w = document.createElement("div"); w.innerHTML = rowHTML(job, idx); box.replaceWith(w.firstElementChild);
+    if (focus) { const n = document.querySelector(`[data-ctsalnew="${idx}"]`); if (n) n.focus(); }
+  }
+  async function add(idx) {
+    const inp = document.querySelector(`[data-ctsalnew="${idx}"]`), msg = document.querySelector(`[data-ctsalmsg="${idx}"]`), job = jobs()[idx]; if (!inp || job == null) return;
+    const v = num(inp.value);
+    if (!(v > 0) || !isFinite(v)) { msg.textContent = "اكتب الراتب بالأرقام فقط، مثل 6900."; inp.focus(); return; }
+    const cur = info(job).list;
+    if (cur.includes(v)) { msg.textContent = "الراتب " + fmt(v) + " موجود بالفعل."; inp.select(); return; }
+    const err = await save(job, cur.concat(v));
+    if (err) { msg.textContent = err; return; }
+    redraw(idx, true);
+  }
+  document.addEventListener("click", async (e) => {
+    const t = e.target && e.target.closest ? e.target.closest("[data-ctsaladd],[data-ctsaldel]") : null; if (!t) return;
+    if (t.dataset.ctsaladd != null) return add(+t.dataset.ctsaladd);
+    const [idx, k] = t.dataset.ctsaldel.split("|").map(Number), job = jobs()[idx]; if (job == null) return;
+    const l = info(job).list.slice(); l.splice(k, 1);
+    const err = await save(job, l); if (!err) redraw(idx);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target && e.target.dataset && e.target.dataset.ctsalnew != null) { e.preventDefault(); add(+e.target.dataset.ctsalnew); } });
+  document.addEventListener("input", (e) => { if (e.target && e.target.dataset && e.target.dataset.ctsalnew != null) { const m = document.querySelector(`[data-ctsalmsg="${e.target.dataset.ctsalnew}"]`); if (m) m.textContent = ""; } });
+  window.HR_CTSAL = { settingsBlock, info };
 })();
 </script></body>
 </html>
