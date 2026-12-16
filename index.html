@@ -20,7 +20,7 @@
    when a newer version is uploaded, a notice offers «تحديث الآن». Data stays in this browser as before. */
 (function () {
   "use strict";
-  window.HR_BUILD = "91.78b5b1";
+  window.HR_BUILD = "91.76f52c";
   if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
   let want = false;
   function banner(w) {
@@ -5994,6 +5994,12 @@ window.HR_PEN_REG = [
           </div>
         </div>
         <div class="lkgroup">
+          <span class="lkcap">Payslip</span>
+          <div class="lkrow">
+            <button class="lkind" role="tab" type="button" data-lkind="payslip" aria-selected="false" tabindex="-1" aria-controls="panel-slip"><span class="lkic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="lkt"><b>كشف المرتب</b><small>بحث بالرقم القومي وتنزيل PDF</small></span><span class="lkn" id="lkN-payslip">0</span></button>
+          </div>
+        </div>
+        <div class="lkgroup">
           <span class="lkcap">الجزاءات</span>
           <div class="lkrow">
             <button class="lkind" role="tab" type="button" data-lkind="penalty" aria-selected="false" tabindex="-1" aria-controls="lViewPen"><span class="lkic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 13-7.5 7.5a2.1 2.1 0 0 1-3-3L11 10"/><path d="m16 16 6-6M8 8l6-6M9 7l8 8M21 11l-8-8"/></svg></span><span class="lkt"><b>إخطار جزاء</b><small>الجزاء يُحدَّد تلقائيًا من اللائحة</small></span><span class="lkn" id="lkN-penalty">0</span></button>
@@ -6004,12 +6010,6 @@ window.HR_PEN_REG = [
           <div class="lkrow">
             <button class="lkind" role="tab" type="button" data-lkind="absence" aria-selected="false" tabindex="-1" aria-controls="lViewQuit"><span class="lkic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg></span><span class="lkt"><b>إنذار الانقطاع</b><small>الإنذار الأول والثانى معًا</small></span><span class="lkn" id="lkN-absence">0</span></button>
             <button class="lkind" role="tab" type="button" data-lkind="probation" aria-selected="false" tabindex="-1" aria-controls="lViewQuit"><span class="lkic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="m17 8 5 5m0-5-5 5"/></svg></span><span class="lkt"><b>إنهاء فترة الاختبار</b><small>خلال أول 3 شهور من الالتحاق</small></span><span class="lkn" id="lkN-probation">0</span></button>
-          </div>
-        </div>
-        <div class="lkgroup">
-          <span class="lkcap">Payslip</span>
-          <div class="lkrow">
-            <button class="lkind" role="tab" type="button" data-lkind="payslip" aria-selected="false" tabindex="-1" aria-controls="panel-slip"><span class="lkic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="lkt"><b>كشف المرتب</b><small>بحث بالرقم القومي وتنزيل PDF</small></span><span class="lkn" id="lkN-payslip">0</span></button>
           </div>
         </div>
       </div>
@@ -7163,7 +7163,7 @@ const HERO={
  slip:{t:"Payslip",h:"",s:"",n:null},
  hc:{t:"Headcount",h:"القوة العاملة وتحقيق المستهدف",s:"الموظفون والاستقالات وتحقيق المستهدف في مكان واحد",n:["Loan + Senior Loan Officer","أسباب ترك العمل","تجديد العقود"]},
  jl:{t:"Joiner and Leaver",h:"التعيينات والمستقيلون",s:"لا يُصدَّر الشيت قبل مطابقة الأكواد",n:["تحقق من كل حقل","مطابقة الأكواد","تصدير Excel"]},
- letter:{t:"HR Letter",h:"خطاب الموارد البشرية",s:"ابحث عن الموظف لتُملأ بياناته في الخطاب",n:null},
+ letter:{t:"HR Letter",h:"خطاب الموارد البشرية",s:"ابحث عن الموظف لتُملأ بياناته في الخطاب ثم نزّل الخطاب جاهزًا",n:["بيانات الموظف تلقائيًا","الراتب من ملف المرتبات","خطاب Word جاهز"]},
  qpen:{t:"الجزاءات · إخطار جزاء",h:"إخطار جزاء طبقًا للائحة",s:"اختر الموظف والمخالفة، والنظام يحدد الجزاء ومرة التكرار، ثم نزّل الإخطار جاهزًا",n:["الجزاء من اللائحة تلقائيًا","التكرار خلال 6 أشهر","حد الخصم 5 أيام شهريًا"]},
  qabs:{t:"Quit · إنذار الانقطاع",h:"إنذارات الانقطاع عن العمل",s:"اختر الموظف المنقطع من شيت الـ Master وحدّد آخر يوم حضور",n:["بحث بالاسم أو الكود","حساب التواريخ تلقائيًا","خطابان Word"]},
  qprob:{t:"Quit · إنهاء فترة الاختبار",h:"إنهاء العقد خلال فترة الاختبار",s:"تُحسب نهاية الفترة من تاريخ الالتحاق فى شيت الـ Master",n:["تاريخ الالتحاق تلقائيًا","تنبيه بعد انتهاء الفترة","خطاب Word"]},
@@ -7174,7 +7174,7 @@ function heroFor(tab){
   const name=heroKey(tab);
   const c=HERO[name];if(!c)return;
   $("pageTitle").innerHTML=eyebrow(c.t,name);
-  if(name==="rec"||name==="ct"||name==="jl"||name==="hc"||name==="qabs"||name==="qprob"||name==="qpen"){
+  if(name==="rec"||name==="ct"||name==="jl"||name==="hc"||name==="qabs"||name==="qprob"||name==="qpen"||name==="letter"){
     $("oEye").innerHTML=eyebrow(c.t,name);$("oH").textContent=c.h;$("oSub").textContent=c.s;
     $("oNote").innerHTML=c.n.map(x=>"<span><i></i>"+x+"</span>").join("");
     ownKpis(name);
@@ -7186,6 +7186,10 @@ function heroFor(tab){
 function ownKpis(name){
   const k0=(l,v,u,w)=>`<div class="kpi"><span>${l}</span><b class="${w?"warn":""}">${v}</b><small>${u||""}</small></div>`;
   if(name==="rec"){const r=window.REC_UI&&window.REC_UI.kpis();$("oKpis").innerHTML=r?k0("فى الـ Pipeline",r.pipe,"مرشح مقبول لم يوقّع بعد")+k0("توقيعات خلال 7 أيام",r.week||"—",r.week?"مرشح":"لا يوجد")+k0("تجاوزوا موعد التوقيع",r.over||"—",r.over?"تابِعهم اليوم":"لا يوجد تأخير",r.over)+k0("مقابلات هذا الشهر",r.month||"—",r.rate!=null?"نسبة القبول "+r.rate+"%":""):"";return}
+  if(name==="letter"){
+    const L=letterLog(),ym=new Date().toISOString().slice(0,7),mo=L.filter(r=>String(r.at||"").slice(0,7)===ym).length,P=((window.HR_PEN&&HR_PEN.log())||[]).length;
+    $("oKpis").innerHTML=k0("خطابات هذا الشهر",mo||"—",mo?"خطاب":"")+k0("سجل HR Letter",L.length||"—",L.length?"خطاب":"")+k0("إخطارات الجزاء",P||"—",P?"إخطار":"")+k0("موظفو شيت الـ Master",(typeof warnEmployees==="function"?warnEmployees():(window.MASTER_EMPLOYEES||[])).length.toLocaleString("en-US"),"موظف");
+    return}
   if(name==="qpen"){
     const L=(window.HR_PEN&&HR_PEN.log())||[],ym=new Date().toISOString().slice(0,7),mo=L.filter(r=>String(r.at||"").slice(0,7)===ym),ded=mo.reduce((a,r)=>a+(r.days||0),0),emps=new Set(mo.map(r=>(r.emp.code||r.emp.name))).size;
     $("oKpis").innerHTML=k0("إخطارات هذا الشهر",mo.length||"—",mo.length?"إخطار":"")+k0("موظفون عليهم جزاء",emps||"—",emps?"موظف هذا الشهر":"")+k0("أيام خصم هذا الشهر",ded||"—",ded?"يوم":"")+k0("سجل الجزاءات",L.length||"—",L.length?"إخطار":"");
@@ -7210,7 +7214,7 @@ const curTab=()=>["map","send"].find(t=>$("tab-"+t).getAttribute("aria-selected"
 function showTab(name){
   if(!TABS.includes(name))name="slip";
   for(const t of TABS){const on=t===name,b=$("tab-"+t),p=$("panel-"+t);b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;p.hidden=!on;p.style.display=on?"flex":""}
-  const TT={rec:"Recruitment",hc:"Headcount",slip:"Payslip",letter:"HR Letter",jl:"Joiner and Leaver",ct:"Contract and Renewal",map:"ربط الأعمدة",send:"الإرسال"};const sub=name==="slip"||name==="map"||name==="send";$("psSub").hidden=!sub;$("sub-slip").setAttribute("aria-selected",name==="slip");$("sub-slip").tabIndex=name==="slip"?0:-1;if(name==="map"||name==="send"){$("tab-slip").setAttribute("aria-selected","true");$("tab-slip").tabIndex=0}const quitK=name==="letter"&&LKIND!=="hr";const own=name==="rec"||name==="jl"||name==="ct"||name==="hc"||name==="team"||quitK;$("heroMain").hidden=own;$("heroOwn").hidden=!own||name==="rec"||name==="team";document.querySelector(".app").classList.toggle("jl-mode",own);document.querySelector(".app").dataset.tab=sub?"slip":quitK?"warn":name;heroFor(name);if(name==="ct"&&window.CT_WARM)window.CT_WARM();lkPlace(sub);moveDock();
+  const TT={rec:"Recruitment",hc:"Headcount",slip:"Payslip",letter:"HR Letter",jl:"Joiner and Leaver",ct:"Contract and Renewal",map:"ربط الأعمدة",send:"الإرسال"};const sub=name==="slip"||name==="map"||name==="send";$("psSub").hidden=!sub;$("sub-slip").setAttribute("aria-selected",name==="slip");$("sub-slip").tabIndex=name==="slip"?0:-1;if(name==="map"||name==="send"){$("tab-slip").setAttribute("aria-selected","true");$("tab-slip").tabIndex=0}const quitK=name==="letter"&&LKIND!=="hr";const own=name==="rec"||name==="jl"||name==="ct"||name==="hc"||name==="team"||quitK||name==="letter";$("heroMain").hidden=own;$("heroOwn").hidden=!own||name==="rec"||name==="team";document.querySelector(".app").classList.toggle("jl-mode",own);document.querySelector(".app").dataset.tab=sub?"slip":quitK?"warn":name;heroFor(name);if(name==="ct"&&window.CT_WARM)window.CT_WARM();lkPlace(sub);moveDock();
   if(name==="slip")fit();
   if(name==="letter"&&typeof fitLetter==="function"){renderLetter();fitLetter()}
   if(name==="letter"&&typeof renderWarnLog==="function")renderWarnLog();
@@ -8615,7 +8619,7 @@ function lkCounts(){
   set("lkN-absence",log.filter(r=>(r.kind||"absence")==="absence").length);
   set("lkN-probation",log.filter(r=>r.kind==="probation").length);
   set("lkN-penalty",((window.HR_PEN&&HR_PEN.log())||[]).length);
-  try{if(curTab()==="letter"&&LKIND!=="hr")ownKpis(heroKey("letter"))}catch(e){}
+  try{if(curTab()==="letter")ownKpis(heroKey("letter"))}catch(e){}
 }
 /* Payslip lives inside HR Letter: the kinds bar sits above the payslip pages too */
 function lkPick(k){
@@ -8627,6 +8631,7 @@ function lkPlace(sub){
   const bar=$("lKinds");if(!bar)return;
   if(sub){const ps=$("psSub");if(ps&&bar.nextElementSibling!==ps)ps.before(bar)}
   else{const pl=$("panel-letter");if(pl&&bar.parentElement!==pl)pl.prepend(bar)}
+  {const hm=$("heroMain"),ho=$("heroOwn");if(hm&&ho){if(sub){if(bar.nextElementSibling!==hm)bar.after(hm)}else if(hm.parentElement!==ho.parentElement)ho.before(hm)}}
   document.querySelectorAll("#lKinds [data-lkind]").forEach(b=>{const on=sub?b.dataset.lkind==="payslip":b.dataset.lkind===LKIND;b.setAttribute("aria-selected",String(on));b.tabIndex=on?0:-1});
   const n=$("lkN-payslip");if(n){try{n.textContent=(typeof STATS!=="undefined"&&STATS&&STATS.count)?STATS.count.toLocaleString("en-US"):"0"}catch(e){}}
 }
@@ -29262,10 +29267,10 @@ html[data-theme=dark] #tmMain .tb-need li.c{background:#3A2026;border-color:#5A2
 html[data-theme=dark] #tmMain .tb-cnt{background:#4E3F22;color:#FFC870}html[data-theme=dark] #tmMain .tb-cnt.c{background:#5A2E36;color:#FF9A9A}
 
 /* v91: Contract and Renewal, and the letters (warnings, probation, Quit): the data first, the title and counters under it, as in Joiner and Leaver */
-.app[data-tab="ct"] .main,.app[data-tab="warn"] .main{display:flex;flex-direction:column}
-.app[data-tab="ct"] .main>*,.app[data-tab="warn"] .main>*{order:3}
-.app[data-tab="ct"] .main>.stage,.app[data-tab="warn"] .main>.stage{order:1}
-.app[data-tab="ct"] .main>#heroMain,.app[data-tab="ct"] .main>#heroOwn,.app[data-tab="warn"] .main>#heroMain,.app[data-tab="warn"] .main>#heroOwn{order:2;margin-top:18px}
+.app[data-tab="ct"] .main,.app[data-tab="warn"] .main,.app[data-tab="letter"] .main{display:flex;flex-direction:column}
+.app[data-tab="ct"] .main>*,.app[data-tab="warn"] .main>*,.app[data-tab="letter"] .main>*{order:3}
+.app[data-tab="ct"] .main>.stage,.app[data-tab="warn"] .main>.stage,.app[data-tab="letter"] .main>.stage{order:1}
+.app[data-tab="ct"] .main>#heroMain,.app[data-tab="ct"] .main>#heroOwn,.app[data-tab="warn"] .main>#heroMain,.app[data-tab="warn"] .main>#heroOwn,.app[data-tab="letter"] .main>#heroMain,.app[data-tab="letter"] .main>#heroOwn{order:2;margin-top:18px}
 
 /* v91b: the head of the dashboard */
 #tmMain .tb-head h2{font-size:24px;font-weight:700;letter-spacing:-.02em}
@@ -29303,6 +29308,11 @@ html[data-theme=dark] #tmMain .tb-av{background:#24406E;color:#9CC3FF;border-col
 #tmMain .tb-av{width:34px;height:34px;margin-inline-start:-6px;font-size:11px;letter-spacing:-.02em;position:relative}
 #tmMain .tb-list .tb-fl{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#tmMain .tb-list .tb-fl::-webkit-scrollbar{display:none}
 #tmMain .tb-list .tb-fl button{flex:none;padding:0 9px}
+
+/* v91: kinds strip order = HR Letter, Payslip, Penalty, Quit; Payslip search sits right under the strip */
+.lkinds.pen4{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,2fr)}
+@media (max-width:1280px){.lkinds.pen4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lkinds.pen4 .lkgroup:nth-child(3){grid-column:auto}.lkinds.pen4 .lkgroup:nth-child(4){grid-column:1/-1}}
+.stage>#heroMain{margin:0}
 </style><style id="hcwsCss">/* v90: the bar to switch between Headcount sheets, and «المجموع» */
 .hcws{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:8px 10px;border:1px solid #DCE5F3;border-radius:14px;background:#F5F8FE}
 .hcws-l{font-size:12px;color:#5B6B85;font-weight:700;margin-inline-end:2px}
