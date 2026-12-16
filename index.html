@@ -20,7 +20,7 @@
    when a newer version is uploaded, a notice offers «تحديث الآن». Data stays in this browser as before. */
 (function () {
   "use strict";
-  window.HR_BUILD = "89.b6c67d";
+  window.HR_BUILD = "91.5739b8";
   if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
   let want = false;
   function banner(w) {
@@ -42,6 +42,29 @@
       document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
     }).catch(() => {});
   });
+  /* v90: «تحديث النظام» in Settings: look for a newer version now and install it, instead of waiting for the notice */
+  function upd(btn) {
+    const set = (t, dis) => { if (btn) { btn.textContent = t; btn.disabled = !!dis; } };
+    const back = (t) => { set(t, false); setTimeout(() => set("تحديث النظام", false), 4000); };
+    if (!navigator.onLine) { back("لا يوجد اتصال بالإنترنت"); return; }
+    set("جارٍ البحث عن تحديث…", true);
+    const go = (w) => { want = true; set("جارٍ التحديث…", true); w.postMessage("skip"); setTimeout(() => location.reload(), 8000); };
+    navigator.serviceWorker.getRegistration().then((reg) => {
+      if (!reg) { location.reload(); return; }
+      if (reg.waiting) { go(reg.waiting); return; }
+      let done = false;
+      const t = setTimeout(() => { if (!done) back("لديك آخر إصدار"); }, 15000);
+      const watch = (w) => w && w.addEventListener("statechange", () => { if (w.state === "installed" && !done) { done = true; clearTimeout(t); go(w); } });
+      if (reg.installing) watch(reg.installing);
+      reg.addEventListener("updatefound", () => watch(reg.installing));
+      reg.update().then(() => {
+        if (reg.waiting && !done) { done = true; clearTimeout(t); go(reg.waiting); return; }
+        setTimeout(() => { if (!done && !reg.installing && !reg.waiting) { done = true; clearTimeout(t); back("لديك آخر إصدار"); } }, 2500);
+      }).catch(() => { done = true; clearTimeout(t); back("تعذّر الاتصال؛ حاول بعد قليل"); });
+    }).catch(() => location.reload());
+  }
+  window.HR_UPDATE = upd;
+  document.addEventListener("click", (ev) => { const b = ev.target && ev.target.closest && ev.target.closest("[data-hrupd]"); if (b) { ev.preventDefault(); ev.stopPropagation(); upd(b); } }, true);
   /* a small mark while there is no internet */
   function net() {
     let m = document.getElementById("hrOff");
@@ -4731,7 +4754,7 @@ html.hr-nomotion #hrFiles .fh{animation:none}
   const FILES = {
     hc: { l: "Headcount", sub: "شيت HC الأسبوعي", ic: IC.hc, old: 7,
       use: "Dashboard، Manpower، Exit Interview، ملف الموظف، تأكيد الفروع",
-      info() { const C = window.HC_CORE, m = C && C.state && C.state.meta; return m ? { name: m.fileName, at: m.importedAt, n: (C.state.emps || []).length } : null; },
+      info() { const C = window.HC_CORE, m = C && C.state && C.state.meta; return m ? { name: (window.HC_WS ? window.HC_WS.label() : "") + m.fileName, at: m.importedAt, n: (C.state.emps || []).length } : null; },
       load(f) { if (window.HC_UI && window.HC_UI.importFile) { window.HC_UI.importFile(f); return true; } return false; } },
     master: { l: "Master", sub: "ملف الموظفين من MF- Connect", ic: IC.master, old: 30,
       use: "البحث بالرقم القومي، الإنذارات، اختيار Area Manager، تدقيق Leavers",
@@ -4807,7 +4830,7 @@ html.hr-nomotion #hrFiles .fh{animation:none}
   function card(k) {
     const F = FILES[k], st = state(k), i = st.i;
     const badge = st.s === "ok" ? `<span class="fc-st ok"><i></i>محدَّث · ${ago(st.d)}</span>` : st.s === "old" ? `<span class="fc-st old"><i></i>قديم · ${ago(st.d)}</span>` : `<span class="fc-st none"><i></i>لم يُرفع بعد</span>`;
-    const extra = k === "hc" && i ? `<button type="button" class="fb" data-fh="export">${svg(IC.dl, 14)} تنزيل محدَّثًا</button>` : k === "pay" && i ? `<button type="button" class="fb" data-fh="paymap">ربط الأعمدة</button>` : "";
+    const extra = k === "hc" && i ? `<button type="button" class="fb" data-fh="export">${svg(IC.dl, 14)} ${window.HC_WS && window.HC_WS.multi() ? "تنزيل الشيتين محدَّثين" : "تنزيل محدَّثًا"}</button>${window.HC_WS && !window.HC_WS.syncOn() ? `<button type="button" class="fb" data-fh="hcadd" title="لمن يتابع أكثر من منطقة: يبقى كل شيت منفصلًا، ويُجمعان في «المجموع»">${svg(IC.up, 14)} رفع شيت منطقة أخرى</button>` : ""}` : k === "pay" && i ? `<button type="button" class="fb" data-fh="paymap">ربط الأعمدة</button>` : "";
     return `<section class="fc${pending && pending.k === k ? " hit" : ""}" aria-label="${esc(F.l)}">
       <div class="fc-h"><span class="ic">${svg(F.ic, 19)}</span><span><b>${esc(F.l)}</b><small>${esc(F.sub)}</small></span></div>
       ${badge}
@@ -4864,7 +4887,8 @@ html.hr-nomotion #hrFiles .fh{animation:none}
     if (a === "cancel") { pending = null; draw(); return; }
     if (a === "go" && pending) return upload(b.dataset.k, pending.f);
     if (a === "sheets") { close(); if (window.HR_SETTINGS) window.HR_SETTINGS.open("sheets"); return; }
-    if (a === "export") { const x = document.getElementById("hcExportBtn"); if (x && !x.disabled) x.click(); return; }
+    if (a === "hcadd") { close(); if (window.HC_WS) window.HC_WS.startAdd(); return; }
+    if (a === "export") { if (window.HC_WS && window.HC_WS.multi()) { close(); window.HC_WS.exportAll(); return; } const x = document.getElementById("hcExportBtn"); if (x && !x.disabled) x.click(); return; }
     if (a === "paymap") { close(); const t = $("tab-letter"); if (t) t.click(); setTimeout(() => { const p = document.querySelector('[data-lkind="payslip"]'); if (p) p.click(); setTimeout(() => { const m = $("tab-map"); if (m) m.click(); }, 160); }, 110); return; }
     if (a === "check" || a === "sheets") { close(); if (window.HR_SETTINGS) window.HR_SETTINGS.open("sheets"); setTimeout(() => { const s = $("saType"), k = b.dataset.k; if (s && k) { s.value = k === "pay" ? "payroll" : k === "hc" ? "hc" : "employees"; } }, 300); return; }
   });
@@ -7192,6 +7216,7 @@ function showTab(name){
   if(name==="letter"&&typeof renderWarnLog==="function")renderWarnLog();
   if(name==="rec"&&window.REC_UI)window.REC_UI.render();
   if(name==="team"&&window.HR_TEAM&&window.HR_TEAM.show)window.HR_TEAM.show();
+  try{if(window.HR_TEAM&&window.HR_TEAM.use)window.HR_TEAM.use(name)}catch(e){}
 }
 TABS.forEach(t=>$("tab-"+t).onclick=()=>showTab(t));$("sub-slip").onclick=()=>showTab("slip");try{showTab("hc")}catch(e){}
 window.HC_OWNK=()=>ownKpis("hc");
@@ -16341,15 +16366,16 @@ window.HC_EXPORT = (function () {
   }
   function setView(v) { UI.view = v; try { localStorage.setItem("hc.ui.view", v); } catch (e) {} render(); }
   $$("[data-hcview]").forEach((b) => (b.onclick = () => setView(b.dataset.hcview)));
-  $("#hcImportBtn").onclick = () => $("#hcFile").click();
+  $("#hcImportBtn").onclick = () => { if (window.HC_WS) window.HC_WS.cancelAdd(); $("#hcFile").click(); };
   $("#hcFile").onchange = (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) importFile(f); };
   $("#hcExportBtn").onclick = doExport;
 
   function render() {
     document.querySelectorAll("[data-hcview]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.hcview === UI.view)));
     const m = C.state.meta;
-    $("#hcFileInfo").textContent = m ? `${m.fileName} · رُفع ${C.fmt(m.importedAt.slice(0, 10))}` : "لم يُرفع شيت بعد";
+    $("#hcFileInfo").textContent = m ? `${window.HC_WS ? window.HC_WS.label() : ""}${m.fileName} · رُفع ${C.fmt(m.importedAt.slice(0, 10))}` : "لم يُرفع شيت بعد";
     $("#hcExportBtn").disabled = !hasData() || !C.getWB();
+    if (window.HC_WS) setTimeout(window.HC_WS.paint, 0);
     { const sn = document.querySelector(".hc-subnav"); if (sn) sn.hidden = !hasData(); }
     if (!hasData()) return renderEmpty();
     if (UI.view !== "exit" && UI.view !== "mp") { const hm = $("#hcMain"); if (hm) hm.className = ""; }
@@ -16387,11 +16413,11 @@ window.HC_EXPORT = (function () {
       match = diff.length ? diff.map((r) => `${r.branch}: النظام ${r.act.lo} · الشيت ${parsed.checkVals[r.branch].lo}`) : true;
     }
     const act = parsed.emps.filter((e) => e.status === "Active").length, term = parsed.emps.filter((e) => e.status === "Terminated").length;
-    const replacing = hasData();
+    const replacing = hasData() && !(window.HC_WS && window.HC_WS.adding());
     const ueSum = parsed.ue ? (() => {
       const R = parsed.review || {}, nSh = parsed.ue.sheets.filter((x) => x.nh).length;
       const lst = (a, f) => a.slice(0, 8).map(f).join("<br>") + (a.length > 8 ? `<br>و${nf(a.length - 8)} غيرهم` : "");
-      return `<h3>شيت ManPower: ${esc(file.name)}</h3>
+      return `<h3>${window.HC_WS && window.HC_WS.adding() ? "شيت منطقة أخرى" : "شيت ManPower"}: ${esc(file.name)}</h3>
         <ul class="hc-sum">
           <li><b>${nf(parsed.emps.length)}</b> موظف في <b>${nf(nSh)}</b> ورقة فرع: <b>${nf(act)}</b> على رأس العمل، و<b>${nf(term)}</b> مستقيل (الصفوف الحمراء)</li>
           <li>آخر صف أحمر في كل ورقة هو آخر من استقال، ويحفظ النظام هذا الترتيب كما هو</li>
@@ -16399,10 +16425,10 @@ window.HC_EXPORT = (function () {
         </ul>
         ${R.badDate && R.badDate.length ? `<div class="hc-note warn"><b>${nf(R.badDate.length)}</b> تاريخ تعيين لم يُقرأ؛ يبقى في الشيت كما هو، ويمكنك تصحيحه من ملف الموظف:<br>${lst(R.badDate, (x) => `${esc(x.sheet)} صف ${x.row}: ${esc(x.name)} («${esc(x.v)}»)`)}</div>` : ""}
         ${R.belowRed && R.belowRed.length ? `<div class="hc-note warn"><b>${nf(R.belowRed.length)}</b> موظف غير ملوَّن بالأحمر لكنه أسفل المستقيلين؛ اعتُبر على رأس العمل، وسيُنقل إلى أعلى ورقته عند التصدير:<br>${lst(R.belowRed, (x) => `${esc(x.sheet)} صف ${x.row}: ${esc(x.name)}`)}</div>` : ""}
-        ${replacing ? (window.HR_V79Q ? window.HR_V79Q.impDiff(typeof parsed !== "undefined" && parsed ? parsed.emps : null) : `<div class="hc-note warn">سيحل هذا الشيت محل بيانات Headcount الحالية. صدّر تعديلاتك أولًا.</div>`) : ""}
+        ${window.HC_WS && window.HC_WS.adding() ? `<div class="hc-note ok">يُحفظ هذا الشيت بجانب الشيت المفتوح ولا يحل محله، وتتنقل بينهما من الشريط أعلى Headcount.</div>` : ""}${replacing ? (window.HR_V79Q ? window.HR_V79Q.impDiff(typeof parsed !== "undefined" && parsed ? parsed.emps : null) : `<div class="hc-note warn">سيحل هذا الشيت محل بيانات Headcount الحالية. صدّر تعديلاتك أولًا.</div>`) : ""}
         <div class="hc-acts"><button class="btn btn-primary" id="hcDoImport">${replacing ? "استبدل البيانات بهذا الشيت" : "اعتماد الشيت"}</button><button class="btn" data-close>إلغاء</button></div>`;
     })() : null;
-    if (ueSum) modal(ueSum); else modal(`<h3>شيت HC: ${esc(file.name)}</h3>
+    if (ueSum) modal(ueSum); else modal(`<h3>${window.HC_WS && window.HC_WS.adding() ? "شيت منطقة أخرى" : "شيت HC"}: ${esc(file.name)}</h3>
       <ul class="hc-sum">
         <li><b>${nf(parsed.emps.length)}</b> موظف في Manpower (<b>${nf(act)}</b> Active · <b>${nf(term)}</b> Terminated)</li>
         <li>تحقيق المستهدف Loan + Senior Loan Officer: <b>${a.total.act.lo} / ${a.total.plan.lo}</b> (${pct(a.total.act.lo, a.total.plan.lo)}%)</li>
@@ -16411,12 +16437,12 @@ window.HC_EXPORT = (function () {
         ${parsed.dupRemoved && parsed.dupRemoved.length ? `<li>دُمج <b>${parsed.dupRemoved.length}</b> سجل مكرر لنفس الموظف في سجل واحد: ${parsed.dupRemoved.map((x) => esc(x.name) + (x.code != null && x.code !== "" ? " (" + esc(x.code) + ")" : "")).join("، ")}</li>` : ""}
       </ul>
       ${match === true ? `<div class="hc-note ok">الأرقام مطابقة لـ Weekly Tracker في الشيت لكل الفروع.</div>` : match ? `<div class="hc-note err">لا تطابق Weekly Tracker:<br>${match.map(esc).join("<br>")}</div>` : ""}
-      ${replacing ? (window.HR_V79Q ? window.HR_V79Q.impDiff(typeof parsed !== "undefined" && parsed ? parsed.emps : null) : `<div class="hc-note warn">سيحل هذا الشيت محل بيانات Headcount الحالية. صدّر تعديلاتك أولًا.</div>`) : ""}
+      ${window.HC_WS && window.HC_WS.adding() ? `<div class="hc-note ok">يُحفظ هذا الشيت بجانب الشيت المفتوح ولا يحل محله، وتتنقل بينهما من الشريط أعلى Headcount.</div>` : ""}${replacing ? (window.HR_V79Q ? window.HR_V79Q.impDiff(typeof parsed !== "undefined" && parsed ? parsed.emps : null) : `<div class="hc-note warn">سيحل هذا الشيت محل بيانات Headcount الحالية. صدّر تعديلاتك أولًا.</div>`) : ""}
       <div class="hc-acts"><button class="btn btn-primary" id="hcDoImport">${replacing ? "استبدل البيانات بهذا الشيت" : "اعتماد الشيت"}</button><button class="btn" data-close>إلغاء</button></div>`);
-    $("#hcDoImport").onclick = () => { if (replacing && window.HR_V79Q) window.HR_V79Q.backup();
+    $("#hcDoImport").onclick = async () => { const _ws = !!(window.HC_WS && window.HC_WS.adding()); if (_ws) { try { await window.HC_WS.beforeCommit(); } catch (e) { toast("تعذّر حفظ الشيت الحالي جانبًا؛ لم يُرفع الشيت الجديد"); return; } } if (replacing && window.HR_V79Q) window.HR_V79Q.backup();
       const b = new Uint8Array(buf); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
       let okWB;
-      try { okWB = C.commitImport(parsed, file.name, btoa(s)); } catch (e) { toast("تعذّر الحفظ: مساحة التخزين على هذا الجهاز ممتلئة"); return; }
+      try { okWB = C.commitImport(parsed, file.name, btoa(s)); if (_ws) setTimeout(() => window.HC_WS.afterCommit(file.name), 50); } catch (e) { toast("تعذّر الحفظ: مساحة التخزين على هذا الجهاز ممتلئة"); return; }
       closeModal(); UI.view = "dash"; render(); C.takeDedupe();
       toast(okWB ? "اعتُمد الشيت" : "اعتُمدت البيانات، لكن تعذّر حفظ نسخة الشيت للتصدير (المساحة ممتلئة)");
       setTimeout(autoSync, 1600); /* re-applies Joiner and Leaver movements (incl. Internal Transfers) the new sheet does not show yet */
@@ -17411,6 +17437,7 @@ window.HC_EXPORT = (function () {
     const emps = C.state.emps, f = fromJoiner(j), stamp = j.updatedAt || "";
     const old = emps.find((e) => e.jlId === j.id) || emps.find((e) => e.nid === nid);
     if (!old) {
+      if (window.HC_WS && !window.HC_WS.owns(f.branch)) return { action: "skipped", why: "region" };
       if (j.code && emps.some((e) => e.code != null && String(e.code) === String(j.code))) return { action: "skipped", why: "code" };
       const e = Object.assign({ region: C.state.settings.region, lastRenewal: "" }, f, { jlId: j.id, jlAt: stamp, jlNew: true });
       if (C.validate(e).errors.length) return { action: "skipped", why: "invalid" };
@@ -17683,7 +17710,7 @@ window.HC_EXPORT = (function () {
     qi.focus(); qi.select();
   }, true);
   setTimeout(autoSync, 800);
-  window.HC_UI = { clearMP() { clearAll("mp"); }, render, kpis() {
+  window.HC_UI = { sync() { autoSync(); }, clearMP() { clearAll("mp"); }, render, kpis() {
     if (!hasData()) return null;
     const a = C.achievement(), today = C.todayISO(), mk = today.slice(0, 7);
     const ex = C.exits((e) => (e.termDate || "").startsWith(mk)).length, iss = C.issues(today).filter((i) => i.level === "err").length;
@@ -20591,9 +20618,9 @@ html[data-ui="en"] .pv-body,html[data-ui="en"] .paperscale,html[data-ui="en"] .s
   /* ---------- window ---------- */
   function build(){
     const el=document.createElement("div");el.id="hrSet";el.className="hs";el.hidden=true;el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","الإعدادات");el.dir="rtl";el.lang="ar";
-    el.innerHTML=`<div class="hs-win"><div class="hs-tb"><div class="hs-brand"><span class="hs-logo">${svg(GEAR,20)}</span><div><h2>الإعدادات</h2><small>HRBP Assistant</small></div></div>
+    el.innerHTML=`<div class="hs-win"><div class="hs-tb"><div class="hs-brand"><span class="hs-logo">${svg(GEAR,20)}</span><div><h2>الإعدادات</h2><small>HRBP Assistant · الإصدار ${String(window.HR_BUILD||"").split(".")[0]}</small></div></div>
       <div class="hs-find">${svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',16)}<input id="hsQ" type="text" placeholder="ابحث عن أي إعداد…" aria-label="بحث في الإعدادات" autocomplete="off"><kbd>Ctrl K</kbd><div class="hs-res" id="hsRes" hidden role="listbox"></div></div>
-      <button type="button" class="hs-me" data-cat="profile" title="My Profile"><span class="hs-av" id="hsAv"></span><b id="hsMe"></b></button><button type="button" class="hs-x" data-act="close" aria-label="إغلاق">×</button></div>
+      ${"serviceWorker" in navigator && /^https?:$/.test(location.protocol) ? `<button type="button" class="hs-upd" data-hrupd="1" title="ابحث الآن عن إصدار أحدث وثبّته؛ بياناتك لا تتأثر">تحديث النظام</button>` : ""}<button type="button" class="hs-me" data-cat="profile" title="My Profile"><span class="hs-av" id="hsAv"></span><b id="hsMe"></b></button><button type="button" class="hs-x" data-act="close" aria-label="إغلاق">×</button></div>
       <nav class="hs-rib hs-rib-g" role="tablist" aria-label="أقسام الإعدادات">${SECS.map(([l,ks])=>`<div class="hs-sg" role="group" aria-label="${l}"><span class="hs-sgl">${l}</span><div class="hs-sgi">${ks.map(k=>{const c=CATS.find(x=>x.k===k);return c?`<button type="button" role="tab" class="hs-cat" data-cat="${c.k}">${svg(IC[c.k],20)}<span>${c.l}</span></button>`:""}).join("")}</div></div>`).join("")}</nav>
       <div class="hs-body" id="hsBody"></div>
       <div class="hs-st"><span class="ok"><i></i> كل التغييرات تُحفظ تلقائيًا</span><span id="hsCnt"></span><span class="sp"><button type="button" class="hs-b ghost" data-cat="data" data-to="log">سجل التغييرات</button></span></div></div>`;
@@ -25982,7 +26009,13 @@ window.HR_WEEK = (function () {
     if (!force && (document.hidden || Date.now() - lastIn > 60000)) return;
     const M = ld(MK, {}), d = today(); M[d] = (M[d] || 0) + 1;
     const keep = Object.keys(M).sort().slice(-90), o = {}; keep.forEach((k) => (o[k] = M[k])); sv(MK, o);
+    /* v91: sessions of the day (minutes after midnight); a gap of more than 10 minutes starts a new one */
+    const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), S = ld(SK, {}), L = S[d] || (S[d] = []), x = L[L.length - 1];
+    if (x && m - x[1] <= 10 && m >= x[1]) x[1] = m; else L.push([Math.max(0, m - 1), m]);
+    const ks = Object.keys(S).sort().slice(-14), so = {}; ks.forEach((k) => (so[k] = S[k])); sv(SK, so);
   }
+  const SK = "hr.sess.v1";
+  const sess = (n) => { const S = ld(SK, {}), o = {}; Object.keys(S).sort().slice(-(n || 7)).forEach((k) => (o[k] = S[k])); return o; };
   setInterval(tick, 60000);
 
   /* ---------- Recruitment: a new interview, or a candidate moved to another stage, is written in the activity log ---------- */
@@ -26341,7 +26374,7 @@ window.HR_WEEK = (function () {
   });
   if (window.HR_PERF) window.HR_PERF.page = page;
 
-  return { wkOf, addD, week, weeks, calc, vol, feed, open, files, view, strip, feedView, badge, grade, wLab, wRange, hm, dm, kindOf, safeD, fileKind, tick, keep, KINDS, KL, KL1, page,
+  return { sess, wkOf, addD, week, weeks, calc, vol, feed, open, files, view, strip, feedView, badge, grade, wLab, wRange, hm, dm, kindOf, safeD, fileKind, tick, keep, KINDS, KL, KL1, page,
     months, hist, all, daily, ring, heat, trend, allView, nf, dmy, mName };
 })();
 
@@ -26360,6 +26393,9 @@ window.HR_TEAM = (function () {
   const iso = (d) => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
   const today = () => iso(new Date());
   const CK = "hr.team.v1", UK = "hr.use.v1";
+  /* v91: the dashboard in Arabic (default) or English; the choice is kept on this device */
+  const EN = () => ld("hr.team.lang", "ar") === "en";
+  const tr = (a, e) => (EN() ? e : a);
   const cfg = () => ld(CK, {});
   const setCfg = (o) => sv(CK, Object.assign(cfg(), o));
   const isMgr = () => !!cfg().pw;
@@ -26375,12 +26411,14 @@ window.HR_TEAM = (function () {
 
   /* ---------- which part of the system is used ---------- */
   const TABS = { rec: "Recruitment", ct: "Contract and Renewal", jl: "Joiner and Leaver", hc: "Headcount", letter: "HR Letter", slip: "Payslip" };
-  document.addEventListener("click", (ev) => {
-    const b = ev.target && ev.target.closest && ev.target.closest('[id^="tab-"]'); if (!b) return;
-    const k = b.id.slice(4); if (!TABS[k]) return;
+  /* v90: counted where every route ends (showTab), not only a click on the tab button: search, shortcuts, menus and reopening the last page count too.
+     The same page shown twice within 3 seconds counts once. */
+  let LASTU = ["", 0];
+  function use(k) {
+    if (!TABS[k]) return; const t = Date.now(); if (LASTU[0] === k && t - LASTU[1] < 3000) return; LASTU = [k, t];
     const U = ld(UK, {}), d = today(); U[d] = U[d] || {}; U[d][k] = (U[d][k] || 0) + 1;
     const keep = Object.keys(U).sort().slice(-70), o = {}; keep.forEach((x) => (o[x] = U[x])); sv(UK, o);
-  }, true);
+  }
 
   /* ---------- the report: v4 (v89) adds everything since the first day. Kinds of work and counts; never who an action was about ---------- */
   function report() {
@@ -26393,7 +26431,8 @@ window.HR_TEAM = (function () {
     const W = K ? K.weeks(6) : [], F = K ? K.feed(100) : A.slice(-40).map((x) => ({ t: x.t, a: x.a }));
     let all = null, daily = null; try { if (K && K.all) { all = K.all(); daily = K.daily(84); } } catch (e) {}
     let since = ""; try { since = localStorage.getItem("hr.perf.since") || ""; } catch (e) {}
-    const r = { v: 4, b: BUILD(), name: nm, at: new Date().toISOString(), since: (all && all.since) || since,
+    let sess = null; try { if (K && K.sess) sess = K.sess(7); } catch (e) {}
+    const r = { v: 5, sess, b: BUILD(), name: nm, at: new Date().toISOString(), since: (all && all.since) || since,
       last: F.length ? F[F.length - 1] : null, today: A.filter((x) => day(x) === t).length, week: W[0] ? W[0].ops : 0,
       weeks: W, feed: F, open: K ? K.open() : null, files: K ? K.files() : null, tabs, tabs70, perf, all, daily };
     /* the keys sheet keeps up to 45,000 characters per person: the activity list is shortened first, then the older history */
@@ -26436,7 +26475,7 @@ window.HR_TEAM = (function () {
   }
   const ERRS = { badpw: "كلمة المرور غير صحيحة.", nopw: "لم تُكتب كلمة مرور في ورقة «الإعداد» في شيت المفاتيح (الخانة الصفراء الثانية).", locked: "محاولات خاطئة كثيرة. انتظر 10 دقائق ثم حاول مرة أخرى.", net: "تعذّر الاتصال بشيت المفاتيح. تأكد من الإنترنت ثم حاول مرة أخرى.", nokey: "فعّل النظام بكود التفعيل الخاص بك أولًا.", bad: "تعذّر تنفيذ الطلب.", notfound: "لم يُعثر على هذا العضو في شيت المفاتيح." };
   let TEAM = null, ERR = "", BUSY = false, ADD = null, WSEL = "", LOADED = 0;
-  let OPEN = "", PV = "sum", FILT = "all", SORT = "ops", LOGK = "";
+  let OPEN = "", PV = "day", FILT = "all", LOGK = "";
   const sortT = (L) => L.sort((a, b) => String(a.n).localeCompare(String(b.n)));
   async function load() {
     if (!isMgr()) return;
@@ -26447,18 +26486,20 @@ window.HR_TEAM = (function () {
     else { ERR = r.s; if (r.s === "badpw" || r.s === "nopw") { setCfg({ pw: "" }); TEAM = null; syncTab(); toast("كلمة مرور لوحة الفريق تغيّرت. ادخل مرة أخرى من الإعدادات"); } }
     draw();
   }
-  const ago = (s) => { if (!s) return "لا يوجد"; const m = (Date.now() - Date.parse(s)) / 60000; if (isNaN(m)) return "—"; if (m < 2) return "الآن"; if (m < 60) return "منذ " + Math.round(m) + " دقيقة"; const h = m / 60; if (h < 24) return "منذ " + Math.round(h) + " ساعة"; const d = Math.floor(h / 24); return d === 1 ? "أمس" : d === 2 ? "منذ يومين" : "منذ " + d + " أيام"; };
+  const ago = (s) => { if (!s) return tr("لا يوجد", "never"); const m = (Date.now() - Date.parse(s)) / 60000; if (isNaN(m)) return "—";
+    if (EN()) { if (m < 2) return "just now"; if (m < 60) return Math.round(m) + " min ago"; const h = m / 60; if (h < 24) return Math.round(h) + "h ago"; const d = Math.floor(h / 24); return d === 1 ? "yesterday" : d + " days ago"; }
+    if (m < 2) return "الآن"; if (m < 60) return "منذ " + Math.round(m) + " دقيقة"; const h = m / 60; if (h < 24) return "منذ " + Math.round(h) + " ساعة"; const d = Math.floor(h / 24); return d === 1 ? "أمس" : d === 2 ? "منذ يومين" : "منذ " + d + " أيام"; };
   const wdays = (s) => { if (!s) return 99; let n = 0; const d = new Date(String(s).slice(0, 10) + "T00:00:00"), e = new Date(today() + "T00:00:00"); if (isNaN(d)) return 99; while (d < e) { d.setDate(d.getDate() + 1); if (d.getDay() <= 4) n++; } return n; };
   const lastOf = (r) => (r && r.last ? (typeof r.last === "object" ? r.last : { t: r.last, a: "" }) : null);
   const K = () => window.HR_WEEK;
   const cw = () => (K() ? K().wkOf() : "");
   const wkFor = (r, ws) => (r && Array.isArray(r.weeks) ? r.weeks.find((w) => w && w.w === ws) : null);
   function state(x) {
-    if (!x.on) return ["stop", "موقوف"];
-    if (!x.d && !x.r) return ["warn", "لم يفعّل بعد"];
+    if (!x.on) return ["stop", tr("موقوف", "Suspended")];
+    if (!x.d && !x.r) return ["warn", tr("لم يفعّل بعد", "Not activated")];
     const L = lastOf(x.r), w = wdays((L && L.t) || x.l);
-    if (!L || !L.t) return ["warn", "لم يبدأ العمل"];
-    return w >= 3 ? ["stop", "لا نشاط منذ " + w + " أيام عمل"] : w >= 1 ? ["warn", "لم يعمل اليوم"] : ["ok", "نشط اليوم"];
+    if (!L || !L.t) return ["warn", tr("لم يبدأ العمل", "Not started")];
+    return w >= 3 ? ["stop", tr("لا نشاط منذ " + w + " أيام عمل", "Inactive " + w + " working days")] : w >= 1 ? ["warn", tr("لم يعمل اليوم", "Not working today")] : ["ok", tr("نشط اليوم", "Active today")];
   }
   const ini = (n) => (String(n || "").trim().split(/\s+/).map((w) => w[0] || "").join("").slice(0, 2) || "?").toUpperCase();
   const HUES = ["#1E5BC6", "#0E7490", "#4338CA", "#0B2A57", "#2563EB", "#0369A1", "#174A9F"];
@@ -26511,7 +26552,7 @@ window.HR_TEAM = (function () {
   setInterval(() => { const p = $("panel-team"); if (p && !p.hidden && !document.hidden && isMgr() && !BUSY && !ADD) load(); }, 5 * 60000);
 
   function draw() {
-    const m = $("tmMain"); if (m) m.innerHTML = main();
+    const m = $("tmMain"); if (m) { m.innerHTML = main(); m.setAttribute("dir", EN() ? "ltr" : "rtl"); m.setAttribute("lang", EN() ? "en" : "ar"); m.classList.toggle("tb-en", EN()); }
     const s = $("tmRoot"); if (s) s.innerHTML = setPage();
     /* the top bar's path (لوحة الفريق › name) follows the page */
     const a = document.querySelector(".app"); if (a && a.dataset.tab === "team") a.setAttribute("data-tab", "team");
@@ -26542,171 +26583,188 @@ window.HR_TEAM = (function () {
       <div class="tm-msg${ADD.err ? " bad" : ""}" role="status">${ADD.err ? esc(ADD.err) : ""}</div></div>`;
   }
 
-  /* ---------- the main tab ---------- */
+  /* ---------- the main tab (v91): members on one side, the chosen member's day on the other; Arabic or English ---------- */
   const IC = {
     ref: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>', add: '<path d="M12 5v14M5 12h14"/>', out: '<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
-    back: '<path d="m9 6 6 6-6 6"/>', prev: '<path d="m9 6 6 6-6 6"/>', next: '<path d="m15 6-6 6 6 6"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', play: '<path d="M8 5v14l11-7z"/>', dev: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', play: '<path d="M8 5v14l11-7z"/>', dev: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    q: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'
   };
   const svg = (p, s) => `<svg width="${s || 16}" height="${s || 16}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const DAYS = { ar: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"], en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] };
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const KEN = { hire: ["Joiners", "Joiner"], leave: ["Leavers", "Leaver"], rec: ["Interviews", "Interview"], ct: ["Contracts & renewals", "Contract"], doc: ["Letters & warnings", "Letter"], mp: ["Manpower updates", "Manpower"], mail: ["E-mails", "E-mail"], file: ["Files", "File"], other: ["Other", "Other"] };
+  const kName = (k, one) => (EN() ? (KEN[k] || KEN.other)[one ? 1 : 0] : one ? ((K() && K().KL1[k]) || "أخرى") : ((K() && K().KL[k]) || "أخرى"));
+  const IT_EN = { speed: "Resolving critical and important notes", bm: "Branch headcount confirmation e-mail", duty: "Required steps after termination", ign: "Resolving instead of ignoring", jl: "Closing the Joiners & Leavers sheet", ct: "Renewing contracts on time", hire: "Following up new hires", files: "Keeping key files up to date", reg: "Working on the system regularly" };
+  const GR_EN = { ex: "Excellent", gd: "Good", md: "Needs work", lo: "Low", na: "—" };
+  /* the actions in the log are written in Arabic on each device; English names for the known ones */
+  const ACT_EN = [[/^إضافة تعيين/, "Joiner added"], [/^إضافة استقالة/, "Leaver added"], [/إضافة موظف في Manpower/, "Employee added to Manpower"], [/إنهاء خدمة في Manpower/, "Termination recorded in Manpower"],
+    [/إعادة موظف Active/, "Employee reactivated in Manpower"], [/البصمة/, "Fingerprint recorded"], [/^تعديل.*Manpower|تعديل بيانات/, "Manpower record updated"], [/^تعديل/, "Record edited"], [/^حذف/, "Record deleted"],
+    [/ملحق تجديد/, "Renewal addendum issued"], [/عقد عمل/, "Employment contract issued"], [/HR Letter/, "HR Letter issued"], [/إنذار انقطاع/, "Absence warning issued"], [/فترة الاختبار/, "Probation notice issued"],
+    [/جزاء/, "Penalty notice issued"], [/كشف مرتب/, "Payslip issued"], [/تسجيل مقابلة/, "Interview recorded"], [/مرحلة مرشح/, "Candidate stage updated"], [/إيميل/, "E-mail opened in Outlook"],
+    [/رفع ملف/, "File uploaded"], [/تنزيل ملف/, "File downloaded"], [/حفظ ملف/, "File saved"]];
+  const actT = (a) => { if (!EN()) return a || "نشاط"; for (const [re, t] of ACT_EN) if (re.test(String(a || ""))) return t; return "Activity"; };
+  const hmL = (m) => { m = Math.round(m || 0); const h = Math.floor(m / 60), r = m % 60; if (EN()) return !m ? "0m" : h ? h + "h" + (r ? " " + r + "m" : "") : r + "m"; return K() ? K().hm(m) : m + " د"; };
+  const hhmm = (m) => p2(Math.floor(m / 60)) + ":" + p2(m % 60);
+  const dmL = (s) => { s = String(s || ""); return EN() ? +s.slice(8, 10) + " " + MON[+s.slice(5, 7) - 1] : s.slice(8, 10) + "/" + s.slice(5, 7); };
+  const dmyL = (s) => { s = String(s || ""); return EN() ? dmL(s) + " " + s.slice(0, 4) : s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4); };
+  const dayN = (d) => DAYS[EN() ? "en" : "ar"][new Date(String(d).slice(0, 10) + "T00:00:00").getDay()];
+  const rangeL = (ws) => (EN() ? `Week of Sun ${dmL(ws)} – Thu ${dmL(K().addD(ws, 4))}` : K().wRange(ws));
+  const grL = (s) => { const [g, c] = K().grade(s); return [EN() ? GR_EN[c] : g, c]; };
+  const ops1 = (n) => (EN() ? (n === 1 ? "op" : "ops") : "عملية");
+
   function main() {
-    if (!isMgr()) return `<div class="tc-blank"><h3>لوحة الفريق</h3><p>ادخل إلى لوحة الفريق من الإعدادات أولًا.</p></div>`;
-    if (OPEN && TEAM) { const x = TEAM.find((y) => y.k === OPEN); if (x) return profile(x); OPEN = ""; }
-    return overview();
+    if (!isMgr()) return `<div class="tc-blank"><h3>${tr("لوحة الفريق", "Team Dashboard")}</h3><p>${tr("ادخل إلى لوحة الفريق من الإعدادات أولًا.", "Sign in to the Team Dashboard from Settings first.")}</p></div>`;
+    return board();
   }
   function head(sub) {
-    return `<div class="tc-head"><div class="tc-ttl"><h2>لوحة الفريق</h2><p>${sub}</p></div>
-      <div class="tc-row"><button type="button" class="tc-btn" data-tm="refresh"${BUSY ? " disabled" : ""}>${svg(IC.ref, 15)}<span>${BUSY ? "جارٍ التحديث…" : "تحديث"}</span></button>
-      <button type="button" class="tc-btn pri" data-tm="add">${svg(IC.add, 15)}<span>إضافة عضو</span></button>
-      <button type="button" class="tc-btn ghost" data-tm="logout" title="خروج من لوحة الفريق على هذا الجهاز">${svg(IC.out, 15)}<span>خروج</span></button></div></div>`;
+    return `<div class="tb-head"><div><h2>${tr("لوحة الفريق", "Team Dashboard")}</h2><p>${sub}</p></div><span class="tc-sp"></span>
+      <div class="tb-lang" role="group" aria-label="${tr("اللغة", "Language")}"><button type="button" data-tmlang="ar" aria-pressed="${!EN()}">عربي</button><button type="button" data-tmlang="en" aria-pressed="${EN()}">EN</button></div>
+      <button type="button" class="tb-btn" data-tm="refresh"${BUSY ? " disabled" : ""}>${svg(IC.ref, 15)}<span>${BUSY ? tr("جارٍ التحديث…", "Refreshing…") : tr("تحديث", "Refresh")}</span></button>
+      <button type="button" class="tb-btn pri" data-tm="add">${svg(IC.add, 15)}<span>${tr("إضافة عضو", "Add member")}</span></button>
+      <button type="button" class="tb-btn ghost" data-tm="logout" title="${tr("خروج من لوحة الفريق على هذا الجهاز", "Sign out of the Team Dashboard on this device")}">${svg(IC.out, 15)}</button></div>`;
   }
-  function overview() {
-    const ws = cw(), sub = K() ? `${esc(K().wRange(ws))}${LOADED ? ` · آخر تحديث ${ago(new Date(LOADED).toISOString())}` : ""}` : "";
+  /* last time the member's system was open: the latest report or the latest action */
+  const seen = (x) => { const r = x.r || {}, L = lastOf(r), a = [r.at, L && L.t].filter(Boolean).sort(); return a.length ? a[a.length - 1] : ""; };
+  const liveNow = (x) => { const s = seen(x); return x.on && s && Date.now() - Date.parse(s) < 15 * 60000; };
+  const dotOf = (x) => (!x.on ? "mute" : liveNow(x) ? "live" : state(x)[0] === "ok" ? "ok" : state(x)[0] === "warn" ? "warn" : "bad");
+  const stTxt = (x) => (liveNow(x) ? tr("نشط الآن", "Active now") : state(x)[1]);
+  function board() {
+    const ws = cw(), sub = K() ? `${esc(rangeL(ws))}${TEAM ? ` · ${TEAM.length} ${tr(TEAM.length > 10 || TEAM.length < 3 ? "عضوًا" : "أعضاء", TEAM.length === 1 ? "member" : "members")}` : ""}${LOADED ? ` · ${tr("آخر تحديث", "updated")} ${ago(new Date(LOADED).toISOString())}` : ""}` : "";
     if (ERR && !TEAM) return head(sub) + addBox() + `<div class="tc-blank bad"><p>${esc(ERRS[ERR] || ERR)}</p></div>`;
-    if (TEAM == null) return head(sub) + `<div class="tc-blank"><p>جارٍ تحميل الفريق…</p></div>`;
-    if (!TEAM.length) return head(sub) + addBox() + `<div class="tc-blank"><h3>لا يوجد أعضاء بعد</h3><p>اضغط «إضافة عضو» لإضافة أول شخص في فريقك.</p></div>`;
+    if (TEAM == null) return head(sub) + `<div class="tc-blank"><p>${tr("جارٍ تحميل الفريق…", "Loading the team…")}</p></div>`;
+    if (!TEAM.length) return head(sub) + addBox() + `<div class="tc-blank"><h3>${tr("لا يوجد أعضاء بعد", "No members yet")}</h3><p>${tr("اضغط «إضافة عضو» لإضافة أول شخص في فريقك.", "Press «Add member» to add the first person.")}</p></div>`;
     const pw = K().addD(ws, -7), on = TEAM.filter((x) => x.on), cur = (x) => wkFor(x.r, ws), prv = (x) => wkFor(x.r, pw);
     const active = on.filter((x) => { const w = cur(x); return w ? w.ops > 0 : x.r && x.r.week > 0; }).length;
     const sumW = (f) => on.reduce((a, x) => { const w = cur(x); return a + (w ? f(w) : 0); }, 0);
     const ops = sumW((w) => w.ops || 0), jo = sumW((w) => (w.k || {}).hire || 0), le = sumW((w) => (w.k || {}).leave || 0);
     const fs = on.map(prv).filter((w) => w && w.st === "final" && w.score != null).map((w) => w.score), avgP = fs.length ? Math.round(fs.reduce((a, b) => a + b, 0) / fs.length) : null;
-    const crit = on.reduce((a, x) => a + ((x.r && x.r.open && x.r.open.c) || 0), 0);
-    const tw = []; for (let i = 5; i >= 0; i--) { const s = K().addD(ws, -7 * i); tw.push([s, on.reduce((a, x) => { const w = wkFor(x.r, s); return a + (w ? w.ops || 0 : 0); }, 0)]); }
-    const lastOps = tw[4][1], dOps = lastOps ? Math.round((ops - lastOps) / lastOps * 100) : null, mx = Math.max(1, ...tw.map((t) => t[1]));
-    const spark = `<span class="tc-spk" aria-hidden="true">${tw.map(([s, v], i) => `<i style="height:${Math.max(8, Math.round(v / mx * 100))}%"${i === 5 ? ' class="on"' : ""} title="${esc(K().wLab(s))}: ${v}"></i>`).join("")}</span>`;
-    const dots = on.map((x) => `<i class="${state(x)[0]}" title="${esc(x.n)}: ${esc(state(x)[1])}"></i>`).join("");
-    const kpi = `<div class="tc-kpis">
-      <div class="tc-k"><span>عملوا على النظام هذا الأسبوع</span><b>${active}<small> من ${on.length}</small></b><span class="tc-dots">${dots}</span></div>
-      <div class="tc-k"><span>عمليات الفريق هذا الأسبوع</span><b>${nf(ops)}</b><span class="tc-kf">${spark}${dOps != null ? `<em class="${dOps >= 0 ? "up" : "dn"}">${dOps >= 0 ? "▲" : "▼"} ${Math.abs(dOps)}% عن الأسبوع الماضي</em>` : `<em>أول أسبوع للمقارنة</em>`}</span></div>
-      <div class="tc-k"><span>Joiners و Leavers هذا الأسبوع</span><b class="tc-jl"><span class="j">${nf(jo)}</span><i>/</i><span class="l">${nf(le)}</span></b><span class="tc-kf"><em><span dir="ltr">${nf(jo)} Joiner</span> · <span dir="ltr">${nf(le)} Leaver</span></em></span></div>
-      <div class="tc-k"><span>متوسط تقييم الأسبوع الماضي</span><b>${avgP == null ? "—" : avgP + "%"}</b><span class="tc-kf"><em>${avgP == null ? "لا تقييمات نهائية بعد" : esc(K().grade(avgP)[0]) + " · " + fs.length + " من " + on.length + " مقيَّمون"}</em></span></div>
-      <div class="tc-k${crit ? " bad" : ""}"><span>ملحوظات حرجة مفتوحة</span><b>${crit}</b><span class="tc-kf"><em>${crit ? "لدى " + on.filter((x) => x.r && x.r.open && x.r.open.c).length + " من الأعضاء" : "لا شيء حرج"}</em></span></div></div>`;
-    /* filters and order */
-    const F = { all: [TEAM.length, "الكل", () => true], att: [TEAM.filter(att).length, "يحتاج متابعة", att], today: [TEAM.filter((x) => state(x)[0] === "ok").length, "نشط اليوم", (x) => state(x)[0] === "ok"], off: [TEAM.filter((x) => !x.on).length, "موقوف", (x) => !x.on] };
+    const lastOps = on.reduce((a, x) => { const w = prv(x); return a + (w ? w.ops || 0 : 0); }, 0), dOps = lastOps ? Math.round((ops - lastOps) / lastOps * 100) : null;
+    const kpi = `<div class="tb-kpis">
+      <div><small>${tr("عملوا على النظام هذا الأسبوع", "Active this week")}</small><b>${active}<i> / ${on.length}</i></b></div>
+      <div><small>${tr("عمليات الفريق هذا الأسبوع", "Team operations")}</small><b>${nf(ops)}</b>${dOps != null ? `<em class="${dOps >= 0 ? "up" : "dn"}">${dOps >= 0 ? "▲" : "▼"} ${Math.abs(dOps)}% ${tr("عن الأسبوع الماضي", "vs last week")}</em>` : ""}</div>
+      <div><small>Joiners / Leavers</small><b dir="ltr" class="tb-jl"><span class="j">${nf(jo)}</span><i> / </i><span class="l">${nf(le)}</span></b></div>
+      <div><small>${tr("متوسط تقييم الأسبوع الماضي", "Avg. rating last week")}</small><b>${avgP == null ? "—" : avgP + "%"}</b>${avgP != null ? `<em>${esc(grL(avgP)[0])}</em>` : ""}</div></div>`;
+    const A = TEAM.filter(att);
+    const attn = A.length ? `<div class="tb-att"><i class="tb-dot warn"></i><b>${EN() ? `${A.length} ${A.length === 1 ? "member needs" : "members need"} follow-up` : `${A.length === 1 ? "عضو واحد يحتاج" : A.length === 2 ? "عضوان يحتاجان" : A.length + " أعضاء يحتاجون"} متابعة`}</b><span>${A.slice(0, 5).map((x) => esc(x.n)).join(" · ")}</span><span class="tc-sp"></span><button type="button" class="tb-lnk" data-tmf="${FILT === "att" ? "all" : "att"}">${FILT === "att" ? tr("عرض الكل", "Show all") : tr("عرضهم فقط", "Show only them")}</button></div>` : "";
+    return head(sub) + addBox() + kpi + attn + `<div class="tb-g">${listPane()}${detail()}</div>
+      <p class="tb-foot">${tr("الأسبوع من الأحد إلى الخميس، ويُعتمد التقييم بعد نهاية يوم الخميس، وأول أسبوع لكل عضو لا يُقيَّم. تصل البيانات كلما فتح العضو النظام وهو متصل بالإنترنت. لا تصل أسماء الموظفين ولا أكوادهم ولا أرقامهم: يصل نوع العملية والفرع أو المسمى فقط.",
+        "The week runs Sunday to Thursday; the rating is final after Thursday, and a member's first week is not rated. Data arrives whenever a member opens the system online. Employee names, codes and numbers never arrive: only the kind of work, and the branch or title.")}</p>`;
+  }
+  let QS = "";
+  const listOrder = () => {
+    const ws = cw(), cur = (x) => wkFor(x.r, ws), F = { all: () => true, att, today: (x) => state(x)[0] === "ok", off: (x) => !x.on };
     if (!F[FILT]) FILT = "all";
-    const score = (x) => { const p = prv(x); return p && p.st === "final" && p.score != null ? p.score : -1; };
-    const lastT = (x) => { const L = lastOf(x.r); return L && L.t ? Date.parse(L.t) || 0 : 0; };
-    const S = { ops: ["الأكثر عملًا هذا الأسبوع", (a, b) => (b.on - a.on) || ((cur(b) || {}).ops || 0) - ((cur(a) || {}).ops || 0)], score: ["الأعلى تقييمًا", (a, b) => (b.on - a.on) || score(b) - score(a)], last: ["آخر نشاط", (a, b) => lastT(b) - lastT(a)], name: ["الاسم", (a, b) => String(a.n).localeCompare(String(b.n))] };
-    if (!S[SORT]) SORT = "ops";
-    const list = TEAM.filter(F[FILT][2]).slice().sort(S[SORT][1]);
-    const bar = `<div class="tc-tool"><div class="tc-chips" role="tablist" aria-label="تصفية الأعضاء">${Object.keys(F).map((k) => `<button type="button" role="tab" aria-selected="${FILT === k}" data-tmf="${k}">${F[k][1]}<b>${F[k][0]}</b></button>`).join("")}</div>
-      <label class="tc-sort">الترتيب<select data-tms aria-label="ترتيب الأعضاء">${Object.keys(S).map((k) => `<option value="${k}"${SORT === k ? " selected" : ""}>${S[k][0]}</option>`).join("")}</select></label></div>`;
-    const cards = list.length ? `<div class="tc-grid">${list.map(card).join("")}</div>` : `<div class="tc-blank"><p>لا يوجد أعضاء في هذه التصفية.</p></div>`;
-    return head(sub) + addBox() + kpi + `<div class="tc-body"><div class="tc-mainc">${bar}${cards}</div>${side(on, cur)}</div>
-      <p class="tc-foot">الأسبوع من الأحد إلى الخميس، ويُعتمد التقييم بعد نهاية يوم الخميس، وأول أسبوع لكل عضو لا يُقيَّم. تصل البيانات كلما فتح العضو النظام وهو متصل بالإنترنت. لا تصل أسماء الموظفين ولا أكوادهم ولا أرقامهم: يصل نوع العملية والفرع أو المسمى فقط.</p>`;
+    return TEAM.filter(F[FILT]).slice().sort((a, b) => (b.on - a.on) || (liveNow(b) - liveNow(a)) || ((cur(b) || {}).ops || 0) - ((cur(a) || {}).ops || 0) || String(a.n).localeCompare(String(b.n)));
+  };
+  function listItems() {
+    const ws = cw(), q = QS.trim().toLowerCase(), L = listOrder().filter((x) => !q || String(x.n).toLowerCase().includes(q) || String(x.k).toLowerCase().includes(q));
+    if (!L.length) return `<p class="tc-none">${tr("لا يوجد أعضاء.", "No members.")}</p>`;
+    return L.map((x) => { const w = wkFor(x.r, ws), o = w ? w.ops : x.r ? x.r.week || 0 : 0, s = seen(x);
+      return `<button type="button" class="tb-it${x.k === OPEN ? " on" : ""}" data-tmopen="${esc(x.k)}" aria-pressed="${x.k === OPEN}">${av(x)}<span class="tb-nm"><b dir="auto">${esc(x.n)}</b><small>${!x.on ? tr("موقوف", "Suspended") : liveNow(x) ? tr("نشط الآن", "Active now") : s ? ago(s) : tr("لا نشاط", "No activity")}</small></span><span class="tb-n"><b>${nf(o)}</b><small>${ops1(o)}</small></span>${(() => { const c = x.on && x.r ? ((x.r.open || {}).c || 0) : 0; return c ? `<span class="tb-cnt c" title="${tr("ملحوظات حرجة لم تُحل", "Unresolved critical notes")}">${c}</span>` : ""; })()}<i class="tb-dot ${dotOf(x)}" title="${esc(stTxt(x))}"></i></button>`; }).join("");
   }
-  function card(x) {
-    const [sc, sl] = state(x), r = x.r, ws = cw(), w = wkFor(r, ws), p = wkFor(r, K().addD(ws, -7)), L = lastOf(r);
-    const top = `<header>${av(x)}<div class="tc-mn"><b dir="auto">${esc(x.n)}</b><small dir="ltr">${esc(x.k)}</small></div><span class="tc-pill ${sc}">${esc(sl)}</span></header>`;
-    if (!r) return `<article class="tc-m" data-tmopen="${esc(x.k)}" tabindex="0" role="button" aria-label="فتح ملف ${esc(x.n)}">${top}<p class="tc-none">${x.on ? "لم يصل منه تقرير بعد. يصل أول تقرير بعد أن يفعّل النظام ويفتحه وهو متصل بالإنترنت." : "النسخة موقوفة. يمكنك إعادة تفعيلها من ملفه."}</p></article>`;
-    let rg;
-    if (p && p.st === "final" && p.score != null) { const [g, c] = K().grade(p.score); rg = K().ring(p.score, c, 66, g); }
-    else rg = K().ring(null, "na", 66, p && p.st === "trial" ? "أسبوع البداية" : p && p.st === "few" ? "بيانات قليلة" : "لا تقييم");
-    const W = Array.isArray(r.weeks) ? r.weeks.slice(0, 6).reverse() : [], mx = Math.max(1, ...W.map((v) => v.ops || 0));
-    const spark = W.length ? `<span class="tc-spk sm" aria-hidden="true">${W.map((v, i) => `<i style="height:${Math.max(8, Math.round((v.ops || 0) / mx * 100))}%"${i === W.length - 1 ? ' class="on"' : ""}></i>`).join("")}</span>` : "";
-    const wk = w ? `<b class="tc-n">${nf(w.ops)}<small> عملية</small></b><span class="tc-mm">${w.days || 0} من ${w.wd || 0} أيام · ${K().hm(w.min)}</span>` : r.week != null ? `<b class="tc-n">${nf(r.week)}<small> عملية</small></b><span class="tc-mm">نسخة قديمة</span>` : `<span class="tc-mm">—</span>`;
-    const jl = w && w.k ? `<span class="tc-mjl"><span class="j" dir="ltr">${w.k.hire || 0} Joiner</span><span class="l" dir="ltr">${w.k.leave || 0} Leaver</span></span>` : "";
-    const k = L && L.t ? (L.k || (K() ? K().kindOf(L.a) : "")) : "";
-    const last = L && L.t ? `<div class="tc-ml"><span class="fd-k ${k}">${esc((K() && K().KL1[k]) || "أخرى")}</span><span class="tc-lt"><b>${esc(L.a || "نشاط")}</b>${L.x ? `<small>${esc(L.x)}</small>` : ""}</span><time>${ago(L.t)}</time></div>` : `<div class="tc-ml"><span class="tc-lt"><small>لا نشاط مسجّل بعد</small></span></div>`;
-    const o = r.open || {}, f = r.files || {}, flags = [];
-    if (o.c) flags.push(`<span class="tc-f c">${o.c} حرجة</span>`);
-    if (o.i) flags.push(`<span class="tc-f i">${o.i} مهمة</span>`);
-    ["hc", "master", "pay"].forEach((q) => { if (f[q] && f[q][0] !== "ok") flags.push(`<span class="tc-f i">${FN[q]} ${f[q][0] === "none" ? "لم يُرفع" : "قديم"}</span>`); });
-    if (isOld(x)) flags.push(`<span class="tc-f c">نسخة قديمة</span>`);
-    if (r.all) flags.push(`<span class="tc-f n">${nf(r.all.ops)} عملية منذ البداية</span>`);
-    return `<article class="tc-m" data-tmopen="${esc(x.k)}" tabindex="0" role="button" aria-label="فتح ملف ${esc(x.n)}">${top}
-      <div class="tc-mb">${rg}<div class="tc-mw"><span class="tc-cap">هذا الأسبوع</span>${wk}${jl}</div>${spark}</div>${last}${flags.length ? `<footer>${flags.join("")}</footer>` : ""}</article>`;
+  function listPane() {
+    const C = { all: TEAM.length, att: TEAM.filter(att).length, today: TEAM.filter((x) => state(x)[0] === "ok").length, off: TEAM.filter((x) => !x.on).length };
+    const lab = { all: tr("الكل", "All"), att: tr("متابعة", "Follow-up"), today: tr("نشط اليوم", "Active today"), off: tr("موقوف", "Suspended") };
+    return `<aside class="tb-pane tb-list"><label class="tb-q">${svg(IC.q, 15)}<input id="tbQ" type="search" value="${esc(QS)}" placeholder="${tr("ابحث عن عضو…", "Search members…")}" autocomplete="off" aria-label="${tr("بحث", "Search")}"></label>
+      <div class="tb-fl" role="tablist">${Object.keys(C).filter((k) => k === "all" || C[k]).map((k) => `<button type="button" role="tab" aria-selected="${FILT === k}" data-tmf="${k}">${lab[k]} <b>${C[k]}</b></button>`).join("")}</div>
+      <div class="tb-items" id="tbItems">${listItems()}</div></aside>`;
   }
-  function side(on, cur) {
-    const R = on.filter((x) => x.r).map((x) => [x, (cur(x) || {}).ops || 0]).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...R.map((y) => y[1]));
-    const rank = R.length ? `<ol class="tc-rank">${R.map(([x, v]) => `<li data-tmopen="${esc(x.k)}" tabindex="0" role="button">${av(x, "s")}<b dir="auto">${esc(x.n)}</b><span class="tc-rb"><s style="width:${Math.round(v / mx * 100)}%"></s></span><em>${nf(v)}</em></li>`).join("")}</ol>` : `<p class="tc-none">لا تقارير بعد.</p>`;
-    const E = []; on.forEach((x) => ((x.r && x.r.feed) || []).slice(-15).forEach((y) => E.push([x, y])));
-    E.sort((a, b) => (String(a[1].t) < String(b[1].t) ? 1 : -1));
-    const feed = E.length ? `<ul class="tc-tf">${E.slice(0, 14).map(([x, y]) => { const k = y.k || K().kindOf(y.a); return `<li data-tmopen="${esc(x.k)}" tabindex="0" role="button">${av(x, "s")}<div><p><b dir="auto">${esc(x.n)}</b> ${esc(y.a)}</p><small><span class="fd-k ${k}">${esc(K().KL1[k] || "أخرى")}</span>${y.x ? esc(y.x) + " · " : ""}${ago(y.t)}</small></div></li>`; }).join("")}</ul>` : `<p class="tc-none">لا نشاط بعد.</p>`;
-    return `<aside class="tc-side"><section class="tc-box"><h3>من عمل أكثر هذا الأسبوع</h3>${rank}</section><section class="tc-box"><h3>آخر ما حدث في الفريق</h3>${feed}</section></aside>`;
+  const PVS = () => [["day", tr("اليوم", "Today")], ["wk", tr("الأسبوع", "This week")], ["rate", tr("التقييم", "Rating")], ["all", tr("منذ البداية", "Since start")], ["log", tr("سجل العمل", "Activity log")]];
+  function detail() {
+    if (!OPEN || !TEAM.some((y) => y.k === OPEN)) { const f = listOrder()[0] || TEAM[0]; OPEN = f ? f.k : ""; }
+    const x = TEAM.find((y) => y.k === OPEN); if (!x) return `<section class="tb-pane tb-det"></section>`;
+    const r = x.r || {}, t = today(), ws = cw(), p = wkFor(r, K().addD(ws, -7)), D = {}; (r.daily || []).forEach(([d, o, m]) => (D[d] = [o, m]));
+    const meta = [r.since ? tr("يستخدم النظام منذ ", "using since ") + dmyL(r.since) : "", r.b ? `${tr("الإصدار", "version")} ${esc(String(r.b).split(".")[0])}${isOld(x) ? tr(" (قديم)", " (old)") : ""}` : ""].filter(Boolean);
+    const rate = p && p.st === "final" && p.score != null ? `<b class="g-${grL(p.score)[1]}">${p.score}%</b><em>${esc(grL(p.score)[0])}</em>` : `<b>—</b><em>${p && p.st === "trial" ? tr("أسبوع البداية", "First week") : tr("لا تقييم بعد", "Not rated yet")}</em>`;
+    const tOps = r.today != null ? r.today : ((D[t] || [0])[0] || 0), tMin = (D[t] || [0, 0])[1] || 0, s = seen(x);
+    const stats = `<div class="tb-st"><div><small>${tr("تقييم الأسبوع الماضي", "Last week's rating")}</small>${rate}</div><div><small>${tr("عمليات اليوم", "Ops today")}</small><b>${nf(tOps)}</b></div>
+      <div><small>${tr("وقت العمل اليوم", "Time on system today")}</small><b>${Array.isArray(r.daily) ? hmL(tMin) : "—"}</b></div><div><small>${tr("آخر ظهور", "Last seen")}</small><b>${liveNow(x) ? tr("الآن", "Now") : s ? ago(s) : "—"}</b></div></div>`;
+    const adm = `${x.on ? `<button type="button" class="tb-btn warn" data-tmset="off" data-k="${esc(x.k)}">${svg(IC.stop, 14)}<span>${tr("إيقاف", "Suspend")}</span></button>` : `<button type="button" class="tb-btn pri" data-tmset="on" data-k="${esc(x.k)}">${svg(IC.play, 14)}<span>${tr("تفعيل", "Activate")}</span></button>`}${x.d ? `<button type="button" class="tb-btn ghost" data-tmunbind="${esc(x.k)}" title="${tr("يسمح له بفتح النظام من جهاز أو متصفح جديد", "Lets him open the system on a new device or browser")}">${svg(IC.dev, 14)}</button>` : ""}`;
+    const hd = `<header class="tb-ph">${av(x, "xl")}<div class="tb-pn"><h3 dir="auto" data-tc-sub>${esc(x.n)}</h3><p><span dir="ltr">${esc(x.k)}</span>${meta.length ? " · " + meta.join(" · ") : ""}</p></div><span class="tb-tag ${dotOf(x)}"><i class="tb-dot ${dotOf(x)}"></i>${esc(stTxt(x))}</span>${adm}</header>`;
+    if (!PVS().some((v) => v[0] === PV)) PV = "day";
+    const tabs = `<nav class="tb-tabs" role="tablist">${PVS().map(([k, l]) => `<button type="button" role="tab" aria-selected="${PV === k}" data-tmpv="${k}">${l}</button>`).join("")}</nav>`;
+    let bd;
+    if (!x.r) bd = `<div class="tc-blank"><p>${x.on ? tr("لم يصل تقرير من هذا العضو بعد. يصل أول تقرير بعد أن يفعّل النظام ويفتحه وهو متصل بالإنترنت.", "No report from this member yet. The first one arrives after he activates the system and opens it online.") : tr("هذه النسخة موقوفة ولا يصل منها تقرير.", "This copy is suspended and sends no report.")}</p></div>`;
+    else if (!Array.isArray(r.weeks) || !r.weeks.length || !K()) bd = `<div class="tc-blank"><p>${tr("يعمل على نسخة قديمة لا ترسل تفاصيل عمله. تظهر كاملة بعد أن يحدّث نسخته.", "He is on an old version that sends no details. They appear once he updates.")}</p></div>`;
+    else bd = PV === "wk" ? vWeek(x) : PV === "rate" ? vRate(x) : PV === "all" ? vAll(x) : PV === "log" ? vLog(x) : vDay(x);
+    return `<section class="tb-pane tb-det">${hd}${stats}${tabs}<div class="tb-bd">${bd}</div></section>`;
+  }
+  /* one line of work: time, kind, what */
+  const row = (y, withDay) => { const k = y.k || K().kindOf(y.a), d = new Date(y.t);
+    return `<li><time>${withDay ? dmL(String(y.t).slice(0, 10)) + " " : ""}${isNaN(d) ? "" : p2(d.getHours()) + ":" + p2(d.getMinutes())}</time><span class="tb-k k-${k}">${esc(kName(k, true))}</span><span class="tb-a"><b>${esc(actT(y.a))}</b>${y.x && !(EN() && /[\u0600-\u06FF]/.test(y.x)) ? `<small dir="auto">${esc(y.x)}</small>` : ""}</span></li>`; };
+  function vDay(x) {
+    const r = x.r, t = today(), F = (r.feed || []).filter((y) => String(y.t).slice(0, 10) === t).slice().sort((a, b) => (String(a.t) < String(b.t) ? 1 : -1));
+    const did = F.length ? `<ul class="tb-tl">${F.map((y) => row(y)).join("")}</ul>` : `<p class="tc-none">${tr("لم تُسجَّل عمليات اليوم حتى الآن.", "No work recorded today yet.")}</p>`;
+    const S = (r.sess || {})[t], D = {}; (r.daily || []).forEach(([d, o, m]) => (D[d] = m));
+    const ss = Array.isArray(S) && S.length ? `<ul class="tb-ss">${S.slice().reverse().map(([a, b], i) => `<li><span dir="ltr">${hhmm(a)} – ${i === 0 && liveNow(x) ? tr("الآن", "now") : hhmm(b)}</span><b>${hmL(b - a)}</b></li>`).join("")}</ul>`
+      : `<p class="tc-none">${r.sess ? tr("لم يفتح النظام اليوم.", "He has not opened the system today.") : tr("تظهر الجلسات بعد أن يحدّث نسخته.", "Sessions appear once he updates.")}</p>`;
+    /* everything still open on his side counts in his rating: the whole list, the critical first */
+    const N = need(x), nc = N.filter((n) => n[0] === "c").length;
+    const nd = N.length ? `<ul class="tb-need">${N.map(([s, a, d]) => `<li class="${s}"><i></i><div><b>${esc(a)}</b>${d ? `<small>${esc(d)}</small>` : ""}</div></li>`).join("")}</ul>` : `<p class="tb-ok">${tr("لا شيء ينتظره الآن.", "Nothing waiting on him.")}</p>`;
+    const nh = `<h4 class="tb-nh">${tr("ما ينتظره الآن", "Waiting on him now")}${N.length ? ` <span class="tb-cnt">${N.length}</span>` : ""}${nc ? ` <span class="tb-cnt c">${nc} ${tr("حرجة", "critical")}</span>` : ""}</h4>`;
+    return `<div class="tb-two"><section><h4>${tr("ما فعله اليوم", "What he did today")}</h4>${did}</section>
+      <section>${nh}${nd}<h4 class="tb-h2">${tr("الجلسات اليوم", "Sessions today")}</h4>${ss}<div class="tb-tot"><span>${tr("وقت العمل اليوم", "Time on system today")}</span><b>${Array.isArray(r.daily) ? hmL(D[t] || 0) : "—"}</b></div></section></div>`;
+  }
+  function vWeek(x) {
+    const r = x.r, ws = cw(), t = today(), w = wkFor(r, ws) || {}, D = {}; (r.daily || []).forEach(([d, o, m]) => (D[d] = [o, m]));
+    const dd = [0, 1, 2, 3, 4].map((i) => { const d = K().addD(ws, i); return [d, D[d] || [0, 0]]; }), mx = Math.max(1, ...dd.map((v) => v[1][0]));
+    const bars = `<div class="tb-days">${dd.map(([d, [o, m]]) => { const fut = d > t; return `<div class="${fut ? "fut" : d === t ? "now" : ""}"><em>${fut ? "" : nf(o)}</em><span><s style="height:${fut ? 0 : Math.max(o ? 10 : 3, Math.round(o / mx * 100))}%"></s></span><b>${dayN(d)}</b><small>${fut ? dmL(d) : hmL(m)}</small></div>`; }).join("")}</div>`;
+    const kk = K().KINDS.filter(([k]) => (w.k || {})[k]).map(([k]) => `<span class="tb-kc k-${k}"><b>${w.k[k]}</b>${esc(kName(k))}</span>`).join("");
+    const U = r.tabs70 || r.tabs, Kk = (r.all && r.all.k) || {}, WK = { jl: (+Kk.hire || 0) + (+Kk.leave || 0), ct: +Kk.ct || 0, rec: +Kk.rec || 0, letter: +Kk.doc || 0, slip: 0, hc: +Kk.mp || 0 };
+    const LU = U ? Object.keys(TABS).map((k) => [k, +U[k] || 0]).sort((a, b) => b[1] - a[1]) : [], mu = Math.max(1, ...LU.map((v) => v[1]));
+    const use = U ? `<ul class="tb-use">${LU.map(([k, v]) => `<li class="${v || WK[k] ? "" : "z"}"><b>${TABS[k]}</b><span><s style="width:${Math.round(v / mu * 100)}%"></s></span><em>${v ? nf(v) + tr(" مرة", "×") : WK[k] ? tr("له عمل فيه", "has work") : tr("لم يُسجَّل", "not recorded")}</em></li>`).join("")}</ul>` : `<p class="tc-none">${tr("يظهر بعد أن يحدّث نسخته.", "Appears once he updates.")}</p>`;
+    return `<div class="tb-two"><section><h4>${tr("أسبوعه يومًا بيوم", "This week, day by day")}</h4><p class="tb-sub">${nf(w.ops)} ${ops1(w.ops)} · ${EN() ? `${w.days || 0} of ${w.wd || 0} working days` : `${w.days || 0} من ${w.wd || 0} أيام عمل`} · ${hmL(w.min)}</p>${bars}${kk ? `<div class="tb-kcs">${kk}</div>` : ""}</section>
+      <section><h4>${tr("أجزاء النظام التي يفتحها", "Parts of the system he opens")}</h4>${use}<p class="tb-sub">${tr("آخر 10 أسابيع", "Last 10 weeks")}</p></section></div>`;
+  }
+  function vRate(x) {
+    const W = x.r.weeks.filter(Boolean), sel = W.find((w) => w.w === WSEL) || W.find((w) => w.st === "final") || W[0];
+    const lab = (w) => { const c = cw(); return w.w === c ? tr("هذا الأسبوع", "This week") : w.w === K().addD(c, -7) ? tr("الأسبوع الماضي", "Last week") : dmL(w.w) + " – " + dmL(K().addD(w.w, 4)); };
+    const chips = `<div class="tb-wks">${W.map((w) => `<button type="button" data-wksel="${w.w}" aria-pressed="${w.w === sel.w}"><span>${esc(lab(w))}</span><b>${w.st === "final" && w.score != null ? w.score + "%" : w.st === "trial" ? tr("بداية", "trial") : "—"}</b></button>`).join("")}</div>`;
+    const ST = { final: "", live: tr("قيد الاحتساب حتى نهاية الخميس", "Still counting until the end of Thursday"), trial: tr("أسبوع البداية: لا يُقيَّم", "First week: not rated"), few: tr("بيانات غير كافية للتقييم", "Not enough data to rate"), none: tr("لم يستخدم النظام في هذا الأسبوع", "Did not use the system this week") };
+    const g = sel.score != null ? grL(sel.score) : ["—", "na"];
+    const items = (sel.it || []).map(([k, l, p, d]) => `<li class="${p == null ? "z" : ""}"><div><b>${esc(EN() ? IT_EN[k] || l : l)}</b>${d && !EN() ? `<small>${esc(d)}</small>` : ""}</div><span><s class="g-${p == null ? "na" : grL(p)[1]}" style="width:${p == null ? 0 : p}%"></s></span><em>${p == null ? tr("لا ينطبق", "n/a") : p + "%"}</em></li>`).join("");
+    return `${chips}<div class="tb-rate"><div class="tb-rs"><b class="g-${g[1]}">${sel.score != null ? sel.score + "%" : "—"}</b><span>${esc(sel.score != null ? g[0] : ST[sel.st] || "")}</span><small>${esc(rangeL(sel.w))}${sel.st !== "final" && ST[sel.st] && sel.score != null ? " · " + esc(ST[sel.st]) : ""}</small></div><ul class="tb-ri">${items}</ul></div>`;
+  }
+  function vAll(x) {
+    const r = x.r; let a = r.all, partial = false;
+    if (!a) { const W = r.weeks || [], k = {}; K().KINDS.forEach(([c]) => (k[c] = W.reduce((s, v) => s + ((v.k || {})[c] || 0), 0))); const g = W.filter((v) => v.st === "final" && v.score != null);
+      a = { since: W.length ? W[W.length - 1].w : today(), ops: W.reduce((s, v) => s + (v.ops || 0), 0), days: W.reduce((s, v) => s + (v.days || 0), 0), min: W.reduce((s, v) => s + (v.min || 0), 0), k, avg: g.length ? Math.round(g.reduce((s, v) => s + v.score, 0) / g.length) : null, graded: g.length, mon: [] }; partial = true; }
+    const tiles = K().KINDS.map(([k]) => `<div class="${a.k[k] ? "" : "z"} k-${k}"><small>${esc(kName(k))}</small><b>${nf(a.k[k])}</b></div>`).join("");
+    const stats = [[nf(a.ops), tr("عملية مسجّلة", "recorded ops")], [nf(a.days), tr("يوم عمل على النظام", "days on the system")], [hmL(a.min), tr("وقت العمل الفعلي", "active time")], [a.avg == null ? "—" : a.avg + "%", tr("متوسط التقييم", "avg. rating")]];
+    const rows = (a.mon || []).slice().reverse().map(([m, ops, dd, min, k]) => `<tr><th>${EN() ? MON[+m.slice(5, 7) - 1] + " " + m.slice(0, 4) : esc(K().mName ? K().mName(m) : m)}</th><td>${nf(ops)}</td><td>${nf((k || {}).hire)}</td><td>${nf((k || {}).leave)}</td><td>${nf((k || {}).rec)}</td><td>${nf((k || {}).ct)}</td><td>${nf(dd)}</td><td>${hmL(min)}</td></tr>`).join("");
+    return `<p class="tb-sub">${tr("منذ", "Since")} ${dayN(a.since)} ${dmyL(a.since)}${partial ? " · " + tr("آخر 6 أسابيع فقط حتى يحدّث نسخته", "last 6 weeks only until he updates") : ""}</p>
+      <div class="tb-tiles">${tiles}</div><div class="tb-stats">${stats.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("")}</div>
+      ${rows ? `<div class="tb-tw"><table class="tb-t"><thead><tr><th>${tr("الشهر", "Month")}</th><th>${tr("العمليات", "Ops")}</th><th>Joiners</th><th>Leavers</th><th>${tr("مقابلات", "Interviews")}</th><th>${tr("عقود", "Contracts")}</th><th>${tr("أيام العمل", "Days")}</th><th>${tr("الوقت", "Time")}</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}`;
+  }
+  function vLog(x) {
+    const F = (x.r.feed || []).slice().sort((a, b) => (String(a.t) < String(b.t) ? 1 : -1)), c = {}; F.forEach((y) => { const k = y.k || K().kindOf(y.a); c[k] = (c[k] || 0) + 1; });
+    if (LOGK && !c[LOGK]) LOGK = "";
+    const chips = `<div class="tb-fl">${[["", tr("الكل", "All"), F.length]].concat(K().KINDS.filter(([k]) => c[k]).map(([k]) => [k, kName(k), c[k]])).map(([k, l, v]) => `<button type="button" aria-selected="${LOGK === k}" data-tmlog="${k}">${esc(l)} <b>${v}</b></button>`).join("")}</div>`;
+    const L = LOGK ? F.filter((y) => (y.k || K().kindOf(y.a)) === LOGK) : F, G = [];
+    L.slice(0, 150).forEach((y) => { const d = String(y.t).slice(0, 10), g = G[G.length - 1]; if (g && g[0] === d) g[1].push(y); else G.push([d, [y]]); });
+    const t = today();
+    return chips + (G.length ? G.map(([d, ys]) => `<h5 class="tb-dh">${d === t ? tr("اليوم", "Today") : d === K().addD(t, -1) ? tr("أمس", "Yesterday") : dayN(d) + " " + dmL(d)}</h5><ul class="tb-tl">${ys.map((y) => row(y)).join("")}</ul>`).join("") : `<p class="tc-none">${tr("لا نشاط.", "No activity.")}</p>`);
   }
 
-  /* ---------- a member's profile ---------- */
+  /* ---------- what is waiting on a member ---------- */
   function need(x) {
     const r = x.r || {}, L = [], st = state(x);
-    if (!x.on) return [["n", "النسخة موقوفة", "يمكنك إعادة تفعيلها من زر «تفعيل» في هذه الصفحة"]];
-    if (!x.r) return [["i", st[1], "لم يصل منه تقرير بعد"]];
-    if (st[0] !== "ok") L.push([st[0] === "stop" ? "c" : "i", st[1], "آخر نشاط " + ago((lastOf(r) || {}).t || "")]);
-    if (isOld(x)) L.push(["c", "يعمل على نسخة قديمة", "اطلب منه الضغط على «تحديث الآن» في النظام"]);
+    if (!x.on) return [["n", tr("النسخة موقوفة", "This copy is suspended"), tr("يمكنك إعادة تفعيلها من زر «تفعيل» في هذه الصفحة", "")]];
+    if (!x.r) return [["i", st[1], tr("لم يصل منه تقرير بعد", "")]];
+    if (st[0] !== "ok") L.push([st[0] === "stop" ? "c" : "i", st[1], tr("آخر نشاط ", "last activity ") + ago((lastOf(r) || {}).t || "")]);
+    if (isOld(x)) L.push(["c", tr("يعمل على نسخة قديمة", "On an old version"), tr("اطلب منه الضغط على «تحديث النظام» من الإعدادات", "")]);
     ((r.open || {}).l || []).forEach(([t, n, s]) => L.push([s >= 3 ? "c" : "i", t + (n != null ? ` (${n})` : ""), s >= 3 ? "ملحوظة حرجة لم تُحل" : "ملحوظة مهمة لم تُحل"]));
-    const f = r.files || {}; ["hc", "master", "pay"].forEach((k) => { if (f[k] && f[k][0] !== "ok") L.push(["i", f[k][0] === "none" ? `لم يرفع ملف ${FN[k]} بعد` : `ملف ${FN[k]} قديم: آخر رفع منذ ${f[k][1]} يومًا`, "الملفات الأساسية"]); });
+    const f = r.files || {}; ["hc", "master", "pay"].forEach((k) => { if (f[k] && f[k][0] !== "ok") L.push(["i", f[k][0] === "none" ? tr(`لم يرفع ملف ${FN[k]} بعد`, `${k === "pay" ? "Payroll" : FN[k]} file not uploaded`) : tr(`ملف ${FN[k]} قديم: آخر رفع منذ ${f[k][1]} يومًا`, `${k === "pay" ? "Payroll" : FN[k]} file is ${f[k][1]} days old`), "الملفات الأساسية"]); });
     const ws = cw(), w = wkFor(r, ws);
     const hasF = L.some((n) => n[2] === "الملفات الأساسية");
-    if (w && w.it) w.it.forEach(([k, l, p, d]) => { if (k === "files" && hasF) return; if ((p != null && p < 70) || (k === "bm" && p == null && /لم يُرسل/.test(d))) L.push([p != null && p < 50 ? "c" : "i", l, "هذا الأسبوع: " + d]); });
+    if (w && w.it) w.it.forEach(([k, l, p, d]) => { if (k === "files" && hasF) return; if ((p != null && p < 70) || (k === "bm" && p == null && /لم يُرسل/.test(d))) L.push([p != null && p < 50 ? "c" : "i", EN() ? (IT_EN[k] || l) + (p != null ? ` (${p}%)` : "") : l, "هذا الأسبوع: " + d]); });
     if (Array.isArray(r.daily) && K()) {
       const D = {}; r.daily.forEach(([d, o, m]) => (D[d] = [o, m])); const t = today(), since = String(r.since || "").slice(0, 10), miss = [];
       for (let i = 0; i < 5; i++) { const d = K().addD(ws, i); if (d >= t || (since && d < since)) continue; const v = D[d] || [0, 0]; if (!v[0] && v[1] < 5) miss.push(d); }
-      if (miss.length) L.push(["i", miss.length === 1 ? "يوم عمل بلا نشاط هذا الأسبوع" : `${miss.length} أيام عمل بلا نشاط هذا الأسبوع`, miss.map((d) => ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"][new Date(d + "T00:00:00").getDay()] + " " + K().dm(d)).join("، ")]);
+      if (miss.length) L.push(["i", EN() ? `${miss.length} working ${miss.length === 1 ? "day" : "days"} without activity this week` : miss.length === 1 ? "يوم عمل بلا نشاط هذا الأسبوع" : `${miss.length} أيام عمل بلا نشاط هذا الأسبوع`, miss.map((d) => ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"][new Date(d + "T00:00:00").getDay()] + " " + K().dm(d)).join("، ")]);
     }
-    const pv = wkFor(r, K().addD(ws, -7)); if (pv && pv.st === "final" && pv.it) pv.it.forEach(([k, l, p, d]) => { if (p != null && p < 70) L.push(["n", `${l} (${p}%)`, "الأسبوع الماضي: " + d]); });
+    const pv = wkFor(r, K().addD(ws, -7)); if (pv && pv.st === "final" && pv.it) pv.it.forEach(([k, l, p, d]) => { if (p != null && p < 70) L.push(["n", `${EN() ? IT_EN[k] || l : l} (${p}%)`, "الأسبوع الماضي: " + d]); });
     const o = { c: 0, i: 1, n: 2 }; return L.sort((a, b) => o[a[0]] - o[b[0]]);
-  }
-  const PVS = [["sum", "نظرة عامة"], ["all", "منذ البداية"], ["wk", "التقييم الأسبوعي"], ["log", "سجل العمل"]];
-  function profile(x) {
-    const r = x.r || {}, [sc, sl] = state(x), i = TEAM.indexOf(x), n = TEAM.length, pv = TEAM[(i - 1 + n) % n], nx = TEAM[(i + 1) % n];
-    const ws = cw(), p = wkFor(r, K().addD(ws, -7)), a = r.all;
-    const nav = `<div class="tp-nav"><button type="button" class="tc-btn ghost" data-tm="home">${svg(IC.back, 15)}<span>أعضاء الفريق</span></button><span class="tp-crumb" data-tc-sub>${esc(x.n)}</span>
-      ${n > 1 ? `<span class="tc-sp"></span><button type="button" class="tc-btn ghost" data-tmopen="${esc(pv.k)}" title="${esc(pv.n)}">${svg(IC.prev, 15)}<span>السابق</span></button><button type="button" class="tc-btn ghost" data-tmopen="${esc(nx.k)}" title="${esc(nx.n)}"><span>التالي</span>${svg(IC.next, 15)}</button>` : ""}</div>`;
-    const L = lastOf(r), meta = [x.r && r.since ? `بدأ استخدام النظام ${K().dmy(r.since)}` : "", L && L.t ? `آخر نشاط ${ago(L.t)}` : "", r.at ? `آخر تقرير ${ago(r.at)}` : "", r.b ? `الإصدار v${esc(r.b)}${isOld(x) ? " (قديم)" : ""}` : ""].filter(Boolean);
-    let rg; if (p && p.st === "final" && p.score != null) { const [g, c] = K().grade(p.score); rg = K().ring(p.score, c, 82, g); } else rg = K().ring(null, "na", 82, p && p.st === "trial" ? "أسبوع البداية" : "لا تقييم بعد");
-    const st2 = (v, l) => `<div class="tp-s"><b>${v}</b><span>${l}</span></div>`;
-    const hero = `<section class="tp-hero"><div class="tp-id">${av(x, "xl")}<div><h2><span dir="auto">${esc(x.n)}</span><span class="tc-pill ${sc}">${esc(sl)}</span></h2><p dir="ltr" class="tp-key">${esc(x.k)}</p><p>${meta.map(esc).join(" · ")}</p></div></div>
-      <div class="tp-ks"><div class="tp-r">${rg}<span>تقييم الأسبوع الماضي</span></div>${st2(a && a.avg != null ? a.avg + "%" : "—", "متوسط التقييم منذ البداية")}${st2(a ? nf(a.ops) : "—", "عملية منذ البداية")}${st2(a ? nf(a.k.hire) + " / " + nf(a.k.leave) : "—", "Joiners / Leavers منذ البداية")}</div></section>`;
-    if (!PVS.some((v) => v[0] === PV)) PV = "sum";
-    const adm = `<div class="tp-adm">${x.on ? `<button type="button" class="tc-btn warn" data-tmset="off" data-k="${esc(x.k)}">${svg(IC.stop, 14)}<span>إيقاف النسخة</span></button>` : `<button type="button" class="tc-btn pri" data-tmset="on" data-k="${esc(x.k)}">${svg(IC.play, 14)}<span>تفعيل</span></button>`}${x.d ? `<button type="button" class="tc-btn" data-tmunbind="${esc(x.k)}" title="يسمح له بفتح النظام من جهاز أو متصفح جديد">${svg(IC.dev, 14)}<span>إعادة ربط الجهاز</span></button>` : ""}</div>`;
-    const seg = `<div class="tp-bar"><div class="tc-seg" role="tablist" aria-label="أقسام ملف العضو">${PVS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${PV === k}" data-tmpv="${k}">${l}</button>`).join("")}</div>${adm}</div>`;
-    let bd = "";
-    if (!x.r) bd = `<div class="tc-blank"><p>${x.on ? "لم يصل تقرير من هذا العضو بعد. يصل أول تقرير بعد أن يفعّل النظام ويفتحه وهو متصل بالإنترنت." : "هذه النسخة موقوفة ولا يصل منها تقرير."}</p></div>`;
-    else if (!Array.isArray(r.weeks) || !r.weeks.length || !K()) bd = `<div class="tc-blank"><p>هذا العضو يعمل على نسخة قديمة جدًا لا ترسل تفاصيل عمله. ستظهر كاملة بعد أن يضغط «تحديث الآن» في النظام.</p></div>`;
-    else bd = PV === "all" ? pAll(x) : PV === "wk" ? pWk(x) : PV === "log" ? pLog(x) : pSum(x);
-    return `<div class="tp">${nav}${hero}${seg}<div class="tp-body">${bd}</div></div>`;
-  }
-  function pSum(x) {
-    const r = x.r, N = need(x), ws = cw(), w = wkFor(r, ws) || {}, Kw = K();
-    const needH = N.length ? `<ul class="tp-need">${N.map(([s, t, d]) => `<li class="${s}"><i aria-hidden="true"></i><div><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ""}</div></li>`).join("")}</ul>` : `<p class="tp-ok">لا شيء ينتظره الآن: لا ملحوظات حرجة أو مهمة، والملفات الأساسية محدّثة، ومؤشرات الأسبوع جيدة.</p>`;
-    const D = {}; (r.daily || []).forEach(([d, o, m]) => (D[d] = [o, m])); const t = today();
-    const dd = [0, 1, 2, 3, 4].map((i) => { const d = Kw.addD(ws, i); return [d, D[d] || [0, 0]]; }), mx = Math.max(1, ...dd.map((v) => v[1][0]));
-    const days = `<div class="tp-days">${dd.map(([d, [o, m]], i) => { const fut = d > t; return `<div class="${fut ? "fut" : d === t ? "now" : ""}"><em>${fut ? "" : o}</em><span><s style="height:${fut ? 0 : Math.max(o ? 10 : 3, Math.round(o / mx * 100))}%"></s></span><b>${["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"][i]}</b><small>${fut ? Kw.dm(d) : Kw.hm(m)}</small></div>`; }).join("")}</div>`;
-    const kk = Kw.KINDS.filter(([k]) => (w.k || {})[k]).map(([k, l]) => `<span class="tp-kc k-${k}"><b>${w.k[k]}</b>${l}</span>`).join("");
-    const a = r.all, mini = a ? `<div class="tp-mini">${Kw.KINDS.map(([k, l]) => `<div class="${a.k[k] ? "" : "z"}"><b>${nf(a.k[k])}</b><span>${l}</span></div>`).join("")}</div><button type="button" class="tc-link" data-tmpv="all">عرض كل ما أنجزه منذ البداية</button>` : `<p class="tc-none">تظهر هذه الأرقام بعد أن يحدّث نسخته.</p>`;
-    const use = usage(r);
-    return `<div class="tp-g">
-      <section class="tp-c"><h3>ما ينتظره الآن</h3>${needH}</section>
-      <section class="tp-c"><h3>أسبوعه الحالي يومًا بيوم</h3><p class="tp-sub">${nf(w.ops)} عملية · ${w.days || 0} من ${w.wd || 0} أيام عمل · وقت العمل الفعلي ${Kw.hm(w.min)}</p>${days}${kk ? `<div class="tp-kcs">${kk}</div>` : ""}</section>
-      <section class="tp-c"><h3>نشاطه في آخر 12 أسبوعًا</h3>${Array.isArray(r.daily) ? Kw.heat(r.daily, 12) : `<p class="tc-none">يظهر بعد أن يحدّث نسخته.</p>`}</section>
-      <section class="tp-c"><h3>تقييمه أسبوعًا بعد أسبوع</h3>${Kw.trend(a && a.hist ? a.hist : (r.weeks || []).map((v) => [v.w, v.score, v.st, v.ops]))}</section>
-      <section class="tp-c"><h3>منذ أول يوم باختصار</h3>${mini}</section>
-      <section class="tp-c"><h3>أجزاء النظام التي يفتحها</h3>${use}</section></div>`;
-  }
-  function usage(r) {
-    const U = r.tabs70 || r.tabs; if (!U) return `<p class="tc-none">يظهر بعد أن يحدّث نسخته.</p>`;
-    const L = Object.keys(TABS).map((k) => [k, +U[k] || 0]).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...L.map((v) => v[1]));
-    return `<ul class="tp-use">${L.map(([k, v]) => `<li class="${v ? "" : "z"}"><b>${TABS[k]}</b><span><s style="width:${Math.round(v / mx * 100)}%"></s></span><em>${v ? nf(v) + " مرة" : "لم يفتحه"}</em></li>`).join("")}</ul><p class="tp-sub">${r.tabs70 ? "عدد مرات فتح كل قسم في آخر 10 أسابيع" : "عدد مرات فتح كل قسم هذا الشهر"}</p>`;
-  }
-  function pAll(x) {
-    const r = x.r;
-    if (r.all) return K().allView(r.all) + `<div class="tp-g two"><section class="tp-c"><h3>نشاطه في آخر 12 أسبوعًا</h3>${K().heat(r.daily || [], 12)}</section><section class="tp-c"><h3>تقييمه أسبوعًا بعد أسبوع</h3>${K().trend(r.all.hist)}</section></div>`;
-    /* an older build: only the last six weeks are known */
-    const W = r.weeks || [], k = {}; K().KINDS.forEach(([c]) => (k[c] = W.reduce((s, v) => s + ((v.k || {})[c] || 0), 0)));
-    const g = W.filter((v) => v.st === "final" && v.score != null), a = { since: W.length ? W[W.length - 1].w : today(), ops: W.reduce((s, v) => s + (v.ops || 0), 0), days: W.reduce((s, v) => s + (v.days || 0), 0), wd: W.reduce((s, v) => s + (v.wd || 0), 0), min: W.reduce((s, v) => s + (v.min || 0), 0), k,
-      avg: g.length ? Math.round(g.reduce((s, v) => s + v.score, 0) / g.length) : null, best: g.length ? (() => { const b = g.slice().sort((p, q) => q.score - p.score)[0]; return [b.w, b.score]; })() : null, graded: g.length, ex: g.filter((v) => v.score >= 85).length, mon: [] };
-    return K().allView(a, { partial: "آخر 6 أسابيع فقط حتى يحدّث نسخته" });
-  }
-  function pWk(x) {
-    const W = x.r.weeks.filter(Boolean), sel = W.find((w) => w.w === WSEL) || W[0];
-    return `<div class="tp-wk">${K().strip(W, sel.w, "data-wksel")}${K().view(sel)}</div>`;
-  }
-  function pLog(x) {
-    const F = x.r.feed || [], c = {}; F.forEach((y) => { const k = y.k || K().kindOf(y.a); c[k] = (c[k] || 0) + 1; });
-    const ks = K().KINDS.filter(([k]) => c[k]);
-    if (LOGK && !c[LOGK]) LOGK = "";
-    const chips = `<div class="tc-chips">${[["", "الكل", F.length]].concat(ks.map(([k, l]) => [k, l, c[k]])).map(([k, l, v]) => `<button type="button" aria-selected="${LOGK === k}" data-tmlog="${k}">${l}<b>${v}</b></button>`).join("")}</div>`;
-    const L = LOGK ? F.filter((y) => (y.k || K().kindOf(y.a)) === LOGK) : F;
-    return `<section class="tp-c">${chips}<p class="tp-sub">آخر ${nf(F.length)} عملية وصلت في تقريره، الأحدث أولًا. لا تظهر أسماء الموظفين ولا أكوادهم.</p>${K().feedView(L, 120)}</section>`;
   }
 
   function page() { setTimeout(() => { if (isMgr() && TEAM == null && !BUSY) load(); }, 0); return `<div id="tmRoot" class="tm">${setPage()}</div>`; }
@@ -26721,7 +26779,7 @@ window.HR_TEAM = (function () {
     if (r.s === "ok") { setCfg({ pw, role: "manager" }); TEAM = sortT(r.rows || []); ERR = ""; LOADED = Date.now(); syncTab(); draw(); toast("أهلًا بك في لوحة الفريق"); openTab(); }
     else { ERR = r.s; draw(); const n = $("tmPw"); if (n) n.focus(); }
   }
-  function openM(k) { OPEN = k; PV = "sum"; WSEL = ""; LOGK = ""; draw(); const m = $("tmMain"); if (m) { const y = m.getBoundingClientRect().top + window.scrollY - 120; if (window.scrollY > y) window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); } }
+  function openM(k) { OPEN = k; WSEL = ""; LOGK = ""; draw(); if (window.innerWidth < 900) { const d = document.querySelector("#tmMain .tb-det"); if (d) d.scrollIntoView({ behavior: "smooth", block: "start" }); } }
   document.addEventListener("click", async (ev) => {
     const t = ev.target && ev.target.closest ? ev.target : null; if (!t || !t.closest("#tmRoot, #tmMain")) return;
     const b = t.closest("[data-tm]");
@@ -26731,8 +26789,7 @@ window.HR_TEAM = (function () {
       if (k === "goto") { openTab(); return; }
       if (k === "logout") { if (t.closest("#tmMain") && !window.confirm("خروج من لوحة الفريق على هذا الجهاز؟ يختفي زرها حتى تدخل مرة أخرى بكلمة المرور من الإعدادات.")) return; setCfg({ pw: "", role: "" }); TEAM = null; ERR = ""; ADD = null; OPEN = ""; syncTab(); draw(); return; }
       if (k === "refresh") { load(); return; }
-      if (k === "home") { OPEN = ""; draw(); return; }
-      if (k === "add") { OPEN = ""; ADD = {}; draw(); setTimeout(() => { const n = $("tmName"); if (n) n.focus(); }, 30); return; }
+      if (k === "add") { ADD = {}; draw(); setTimeout(() => { const n = $("tmName"); if (n) n.focus(); }, 30); return; }
       if (k === "addclose") { const reload = ADD && ADD.done; ADD = null; draw(); if (reload) load(); return; }
       if (k === "copy") { const m = $("tmMsg"); if (m) { try { await navigator.clipboard.writeText(m.value); } catch (e) { m.select(); try { document.execCommand("copy"); } catch (x) {} } toast("نُسخت الرسالة. الصقها في واتساب"); } return; }
       if (k === "addgo") {
@@ -26758,24 +26815,25 @@ window.HR_TEAM = (function () {
       else toast(ERRS[r.s] || "تعذّر التنفيذ");
       return;
     }
+    const lgb = t.closest("[data-tmlang]"); if (lgb) { sv("hr.team.lang", lgb.dataset.tmlang); draw(); return; }
     const f = t.closest("[data-tmf]"); if (f) { FILT = f.dataset.tmf; draw(); return; }
     const pv = t.closest("[data-tmpv]"); if (pv) { PV = pv.dataset.tmpv; draw(); return; }
     const lg = t.closest("[data-tmlog]"); if (lg) { LOGK = lg.dataset.tmlog; draw(); return; }
     const wb = t.closest("[data-wksel]"); if (wb) { WSEL = wb.dataset.wksel; draw(); return; }
     const op = t.closest("[data-tmopen]"); if (op) { openM(op.dataset.tmopen); }
   });
-  document.addEventListener("change", (ev) => { const s = ev.target && ev.target.closest && ev.target.closest("#tmMain [data-tms]"); if (s) { SORT = s.value; draw(); } });
+  /* search filters the list without redrawing the page, so typing keeps its place */
+  document.addEventListener("input", (ev) => { if (ev.target && ev.target.id === "tbQ") { QS = ev.target.value; const L = $("tbItems"); if (L) L.innerHTML = listItems(); } });
   document.addEventListener("keydown", (ev) => {
     if (!ev.target) return;
     if (ev.key === "Enter" && ev.target.id === "tmPw") { ev.preventDefault(); doLogin(); return; }
     if (ev.key === "Enter" && ev.target.id === "tmName") { ev.preventDefault(); const b = document.querySelector('[data-tm="addgo"]'); if (b) b.click(); return; }
     if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches && ev.target.matches("#tmMain [data-tmopen][tabindex]")) { ev.preventDefault(); openM(ev.target.dataset.tmopen); return; }
-    if (ev.key === "Escape" && OPEN) { const p = $("panel-team"), s = $("hrSet"); if (p && !p.hidden && (!s || s.hidden) && !document.querySelector(".ux-dd:not([hidden])")) { OPEN = ""; draw(); } }
   });
   /* kept for older callers */
   function gate() {}
   async function scan() { await load(); }
-  return { report, write, page, boot, scan, isMgr, gate, load, show, syncTab, draw };
+  return { report, write, page, boot, scan, isMgr, gate, load, show, syncTab, draw, use };
 })();
 </script>
 <script id="hrSyncUi">/* ===== Team sync: the cloud button, its panel, the join steps and the notices ===== */
@@ -29043,5 +29101,445 @@ html.ux .ux-icons .tm-hbtn{color:#fff!important}
 .tm-hbadge{position:absolute;top:1px;inset-inline-end:1px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:99px;background:#E8900C;color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;line-height:1;box-shadow:0 0 0 2px #134D96}
 .tm-hbadge[hidden]{display:none}
 html:not(.ux) .tm-hbtn{color:var(--ink,#0F1E3A);border:1.5px solid rgba(30,91,198,.22);border-radius:50%;width:40px;height:40px;background:rgba(255,255,255,.9)}
-</style></body>
+
+/* ===== v91: Team Dashboard — members list + member's day; Cairo for Arabic ===== */
+#tmMain{font-family:'Cairo',sans-serif;--tb-b:#1E5BC6;--tb-ink:#0F1E3A;--tb-mu:#64748B;--tb-ln:#E3E9F2;--tb-ln2:#EEF2F7;--tb-bg:#fff;--tb-sf:#F7F9FC;--tb-ok:#0E8A57;--tb-bad:#C43D3D;--tb-warn:#B7700A}
+#tmMain.tb-en{font-family:'Segoe UI','Cairo',system-ui,sans-serif}
+#tmMain .tb-head{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:4px 0 18px}
+#tmMain .tb-head h2{margin:0;font-size:26px;font-weight:800;color:var(--tb-ink);line-height:1.3}
+#tmMain .tb-head p{margin:2px 0 0;font-size:13px;color:var(--tb-mu)}
+#tmMain .tb-btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:10px;border:1px solid #D5DEEB;background:var(--tb-bg);color:var(--tb-ink);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+#tmMain .tb-btn:hover{border-color:var(--tb-b);color:var(--tb-b)}
+#tmMain .tb-btn.pri{background:var(--tb-b);border-color:var(--tb-b);color:#fff}
+#tmMain .tb-btn.pri:hover{background:#174BA6}
+#tmMain .tb-btn.warn{color:var(--tb-bad);border-color:#F0C9C9}
+#tmMain .tb-btn.ghost{border-color:transparent;background:transparent;color:var(--tb-mu)}
+#tmMain .tb-btn:disabled{opacity:.6;cursor:default}
+#tmMain .tb-btn:focus-visible,#tmMain .tb-it:focus-visible,#tmMain .tb-tabs button:focus-visible,#tmMain .tb-lang button:focus-visible,#tmMain .tb-fl button:focus-visible{outline:2px solid var(--tb-b);outline-offset:2px}
+#tmMain .tb-lang{display:inline-flex;height:38px;border:1px solid #D5DEEB;border-radius:10px;overflow:hidden;background:var(--tb-bg)}
+#tmMain .tb-lang button{border:0;background:transparent;padding:0 13px;font:inherit;font-size:13px;font-weight:700;color:var(--tb-mu);cursor:pointer}
+#tmMain .tb-lang button[aria-pressed=true]{background:var(--tb-ink);color:#fff}
+#tmMain .tb-lang button:first-child{font-family:'Cairo',sans-serif}
+#tmMain .tb-kpis{display:grid;grid-template-columns:repeat(4,1fr);background:var(--tb-bg);border:1px solid var(--tb-ln);border-radius:14px;margin-bottom:14px}
+#tmMain .tb-kpis>div{padding:14px 20px;border-inline-start:1px solid var(--tb-ln2);min-width:0}
+#tmMain .tb-kpis>div:first-child{border:0}
+#tmMain .tb-kpis small{display:block;font-size:12.5px;color:var(--tb-mu)}
+#tmMain .tb-kpis b{display:block;font-size:26px;font-weight:800;color:var(--tb-ink);line-height:1.35;font-variant-numeric:tabular-nums}
+#tmMain .tb-kpis b i{font-style:normal;font-size:16px;color:var(--tb-mu);font-weight:700}
+#tmMain .tb-kpis .j{color:var(--tb-ok)}#tmMain .tb-kpis .l{color:var(--tb-bad)}
+#tmMain .tb-kpis em{font-style:normal;font-size:12px;color:var(--tb-mu)}
+#tmMain .tb-kpis em.dn{color:var(--tb-bad)}#tmMain .tb-kpis em.up{color:var(--tb-ok)}
+#tmMain .tb-att{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#FFF8EC;border:1px solid #F3DDB3;border-radius:12px;padding:10px 16px;margin-bottom:14px;font-size:13.5px}
+#tmMain .tb-att span{color:#6B5A3A}
+#tmMain .tb-lnk{border:0;background:none;color:var(--tb-b);font:inherit;font-weight:700;cursor:pointer;padding:0}
+#tmMain .tb-g{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+#tmMain .tb-pane{background:var(--tb-bg);border:1px solid var(--tb-ln);border-radius:14px;min-width:0}
+#tmMain .tb-list{padding:10px;position:sticky;top:12px;max-height:calc(100vh - 160px);display:flex;flex-direction:column}
+#tmMain .tb-q{display:flex;align-items:center;gap:8px;height:38px;border:1px solid #DCE3EE;border-radius:10px;padding:0 12px;color:#8A97AD;margin-bottom:8px}
+#tmMain .tb-q input{flex:1;border:0;outline:0;background:transparent;font:inherit;font-size:13.5px;color:var(--tb-ink);min-width:0}
+#tmMain .tb-q:focus-within{border-color:var(--tb-b)}
+#tmMain .tb-fl{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+#tmMain .tb-fl button{height:28px;padding:0 10px;border-radius:8px;border:0;background:transparent;font:inherit;font-size:12.5px;font-weight:700;color:var(--tb-mu);cursor:pointer}
+#tmMain .tb-fl button b{font-weight:800;opacity:.7}
+#tmMain .tb-fl button[aria-selected=true]{background:#EAF1FD;color:var(--tb-b)}
+#tmMain .tb-items{overflow:auto;display:flex;flex-direction:column;gap:2px;min-height:0}
+#tmMain .tb-it{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:10px;background:transparent;font:inherit;color:inherit;text-align:start;cursor:pointer}
+#tmMain .tb-it:hover{background:var(--tb-sf)}
+#tmMain .tb-it.on{background:#EAF1FD;box-shadow:inset 3px 0 0 var(--tb-b)}
+#tmMain[dir=rtl] .tb-it.on{box-shadow:inset -3px 0 0 var(--tb-b)}
+#tmMain .tb-nm{flex:1;min-width:0;display:flex;flex-direction:column}
+#tmMain .tb-nm b{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tmMain .tb-nm small,#tmMain .tb-n small{font-size:11.5px;color:var(--tb-mu)}
+#tmMain .tb-n{display:flex;flex-direction:column;align-items:center;min-width:34px}
+#tmMain .tb-n b{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+#tmMain .tb-dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block;background:#A0AABB}
+#tmMain .tb-dot.live{background:#16A36B;box-shadow:0 0 0 3px rgba(22,163,107,.2)}#tmMain .tb-dot.ok{background:#16A36B}#tmMain .tb-dot.warn{background:#E8900C}#tmMain .tb-dot.bad{background:#D64545}
+#tmMain .tb-det{overflow:hidden}
+#tmMain .tb-ph{display:flex;align-items:center;gap:14px;padding:18px 22px;border-bottom:1px solid var(--tb-ln2);flex-wrap:wrap}
+#tmMain .tb-pn{flex:1;min-width:180px}
+#tmMain .tb-pn h3{margin:0;font-size:20px;font-weight:800;color:var(--tb-ink)}
+#tmMain .tb-pn p{margin:2px 0 0;font-size:12.5px;color:var(--tb-mu)}
+#tmMain .tb-tag{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:7px;background:#EEF1F5;color:#5B6B85}
+#tmMain .tb-tag.live,#tmMain .tb-tag.ok{background:#E3F6EE;color:#0E7A50}#tmMain .tb-tag.warn{background:#FDF1DE;color:#A2620A}#tmMain .tb-tag.bad{background:#FCE7E7;color:#B33434}
+#tmMain .tb-st{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--tb-ln2)}
+#tmMain .tb-st>div{padding:12px 22px;border-inline-start:1px solid var(--tb-ln2);min-width:0}
+#tmMain .tb-st>div:first-child{border:0}
+#tmMain .tb-st small{display:block;font-size:12px;color:var(--tb-mu)}
+#tmMain .tb-st b{font-size:21px;font-weight:800;color:var(--tb-ink);font-variant-numeric:tabular-nums}
+#tmMain .tb-st em{font-style:normal;font-size:12px;color:var(--tb-mu);margin-inline-start:6px}
+#tmMain .g-ex{color:#0E8A57!important}#tmMain .g-gd{color:#1E5BC6!important}#tmMain .g-md{color:#C77A06!important}#tmMain .g-lo{color:#C43D3D!important}
+#tmMain .tb-tabs{display:flex;gap:22px;padding:0 22px;border-bottom:1px solid var(--tb-ln2);overflow-x:auto}
+#tmMain .tb-tabs button{border:0;background:none;padding:12px 0;font:inherit;font-size:13.5px;font-weight:700;color:var(--tb-mu);cursor:pointer;white-space:nowrap;box-shadow:inset 0 -2px 0 transparent}
+#tmMain .tb-tabs button[aria-selected=true]{color:var(--tb-b);box-shadow:inset 0 -2px 0 var(--tb-b)}
+#tmMain .tb-bd{padding:18px 22px 22px}
+#tmMain .tb-bd h4{margin:0 0 10px;font-size:14px;font-weight:800;color:var(--tb-ink)}
+#tmMain .tb-bd .tb-h2{margin-top:18px}
+#tmMain .tb-two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px}
+#tmMain .tb-sub{margin:0 0 10px;font-size:12.5px;color:var(--tb-mu)}
+#tmMain .tb-tl{list-style:none;margin:0;padding:0}
+#tmMain .tb-tl li{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--tb-ln2);font-size:13.5px}
+#tmMain .tb-tl time{font-family:'Segoe UI',system-ui,sans-serif;font-weight:700;color:var(--tb-mu);font-size:12.5px;min-width:44px;font-variant-numeric:tabular-nums}
+#tmMain .tb-k{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:6px;min-width:72px;text-align:center;background:#EEF1F5;color:#4B5B75;flex:none}
+#tmMain .k-hire{background:#E3F6EE;color:#0E7A50}#tmMain .k-leave{background:#FCE7E7;color:#B33434}#tmMain .k-mp{background:#EAF1FD;color:#1E5BC6}#tmMain .k-ct{background:#F1EAFD;color:#6B3FC6}#tmMain .k-doc{background:#E6F4F7;color:#0E6F85}#tmMain .k-mail{background:#FDF1DE;color:#A2620A}#tmMain .k-rec{background:#FFF0F6;color:#B0306A}
+#tmMain .tb-a{flex:1;min-width:0}
+#tmMain .tb-a b{font-weight:700}
+#tmMain .tb-a small{color:var(--tb-mu);font-size:12px;margin:0 8px;display:inline-block}
+#tmMain[dir=rtl] .tb-jl{text-align:right}
+#tmMain .tb-dh{margin:16px 0 4px;font-size:12.5px;font-weight:800;color:var(--tb-b)}
+#tmMain .tb-ss{list-style:none;margin:0;padding:0}
+#tmMain .tb-ss li{display:flex;justify-content:space-between;padding:9px 12px;border:1px solid var(--tb-ln2);border-radius:9px;margin-bottom:7px;font-size:13px;font-variant-numeric:tabular-nums}
+#tmMain .tb-tot{display:flex;justify-content:space-between;background:#F2F6FD;border-radius:10px;padding:11px 12px;font-weight:800;font-size:13.5px}
+#tmMain .tb-need{list-style:none;margin:0;padding:0}
+#tmMain .tb-need li{display:flex;gap:10px;padding:9px 12px;border:1px solid var(--tb-ln2);border-radius:9px;margin-bottom:7px;font-size:13px}
+#tmMain .tb-need li>i{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none;background:#1E5BC6}
+#tmMain .tb-need li.c>i{background:#D64545}#tmMain .tb-need li.i>i{background:#E8900C}
+#tmMain .tb-need small{display:block;color:var(--tb-mu);font-size:12px}
+#tmMain .tb-ok{font-size:13px;color:var(--tb-ok);margin:0}
+#tmMain .tb-days{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;text-align:center}
+#tmMain .tb-days>div{display:flex;flex-direction:column;align-items:center;gap:3px}
+#tmMain .tb-days em{font-style:normal;font-weight:800;font-size:13px;min-height:18px}
+#tmMain .tb-days span{height:120px;width:36px;display:flex;align-items:flex-end;border-radius:8px;background:var(--tb-sf)}
+#tmMain .tb-days s{display:block;width:100%;border-radius:8px;background:#A9C4F0}
+#tmMain .tb-days .now s{background:var(--tb-b)}#tmMain .tb-days .fut span{background:none;border:1.5px dashed #CBD5E3}
+#tmMain .tb-days b{font-size:12.5px}#tmMain .tb-days small{font-size:11.5px;color:var(--tb-mu)}
+#tmMain .tb-kcs{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+#tmMain .tb-kc{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px}
+#tmMain .tb-use{list-style:none;margin:0;padding:0}
+#tmMain .tb-use li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:13px}
+#tmMain .tb-use li span{height:6px;border-radius:9px;background:var(--tb-ln2)}#tmMain .tb-use li s{display:block;height:6px;border-radius:9px;background:var(--tb-b)}
+#tmMain .tb-use li em{font-style:normal;font-size:12px;color:var(--tb-mu);white-space:nowrap}
+#tmMain .tb-use li.z b{color:var(--tb-mu);font-weight:600}#tmMain .tb-use li.z em{color:var(--tb-warn);font-weight:700}
+#tmMain .tb-wks{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
+#tmMain .tb-wks button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:96px;padding:8px 12px;border:1px solid var(--tb-ln);border-radius:10px;background:var(--tb-bg);font:inherit;cursor:pointer}
+#tmMain .tb-wks span{font-size:11.5px;color:var(--tb-mu);white-space:nowrap}#tmMain .tb-wks b{font-size:15px;font-weight:800}
+#tmMain .tb-wks button[aria-pressed=true]{border-color:var(--tb-b);background:#EAF1FD}
+#tmMain .tb-rate{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;align-items:start}
+#tmMain .tb-rs{display:flex;flex-direction:column;gap:2px;padding:16px;background:var(--tb-sf);border-radius:12px}
+#tmMain .tb-rs b{font-size:36px;font-weight:800;line-height:1.2}#tmMain .tb-rs span{font-weight:700}#tmMain .tb-rs small{font-size:12px;color:var(--tb-mu)}
+#tmMain .tb-ri{list-style:none;margin:0;padding:0}
+#tmMain .tb-ri li{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 54px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--tb-ln2);font-size:13px}
+#tmMain .tb-ri li small{display:block;font-size:11.5px;color:var(--tb-mu)}
+#tmMain .tb-ri li>span{height:7px;border-radius:9px;background:var(--tb-ln2)}#tmMain .tb-ri li s{display:block;height:7px;border-radius:9px;background:var(--tb-b)}
+#tmMain .tb-ri s.g-ex{background:#16A36B}#tmMain .tb-ri s.g-gd{background:#1E5BC6}#tmMain .tb-ri s.g-md{background:#E8900C}#tmMain .tb-ri s.g-lo{background:#D64545}
+#tmMain .tb-ri li em{font-style:normal;font-weight:800;text-align:end}#tmMain .tb-ri li.z{color:var(--tb-mu)}
+#tmMain .tb-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+#tmMain .tb-tiles>div{border-radius:12px;padding:12px 14px;background:var(--tb-sf)}
+#tmMain .tb-tiles small{display:block;font-size:12px;font-weight:700;opacity:.85}#tmMain .tb-tiles b{font-size:26px;font-weight:800}
+#tmMain .tb-tiles>div.z{opacity:.55}
+#tmMain .tb-stats{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--tb-ln);border-radius:12px;margin-bottom:14px}
+#tmMain .tb-stats>div{padding:12px 16px;border-inline-start:1px solid var(--tb-ln2)}#tmMain .tb-stats>div:first-child{border:0}
+#tmMain .tb-stats b{display:block;font-size:20px;font-weight:800}#tmMain .tb-stats span{font-size:12px;color:var(--tb-mu)}
+#tmMain .tb-tw{overflow-x:auto;border:1px solid var(--tb-ln);border-radius:12px}
+#tmMain .tb-t{width:100%;border-collapse:collapse;font-size:13px}
+#tmMain .tb-t th,#tmMain .tb-t td{padding:9px 12px;text-align:start;border-bottom:1px solid var(--tb-ln2);white-space:nowrap;font-variant-numeric:tabular-nums}
+#tmMain .tb-t thead th{background:var(--tb-sf);font-size:12px;color:var(--tb-mu)}
+#tmMain .tb-foot{margin:14px 2px 0;font-size:12px;color:var(--tb-mu);line-height:1.8}
+#tmMain .tc-av.xl{width:50px;height:50px;font-size:17px}
+@media (max-width:1100px){#tmMain .tb-two,#tmMain .tb-rate{grid-template-columns:1fr}#tmMain .tb-tiles{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:900px){#tmMain .tb-g{grid-template-columns:1fr}#tmMain .tb-list{position:static;max-height:none}#tmMain .tb-items{max-height:300px}#tmMain .tb-kpis,#tmMain .tb-st,#tmMain .tb-stats{grid-template-columns:repeat(2,1fr)}#tmMain .tb-kpis>div:nth-child(3),#tmMain .tb-st>div:nth-child(3),#tmMain .tb-stats>div:nth-child(3){border-inline-start:0}#tmMain .tb-kpis>div:nth-child(n+3),#tmMain .tb-st>div:nth-child(n+3),#tmMain .tb-stats>div:nth-child(n+3){border-top:1px solid var(--tb-ln2)}}
+@media (max-width:560px){#tmMain .tb-head h2{font-size:22px}#tmMain .tb-ph,#tmMain .tb-bd{padding-inline:14px}#tmMain .tb-st>div{padding:10px 14px}#tmMain .tb-tabs{padding:0 14px;gap:16px}#tmMain .tb-days span{width:28px;height:96px}}
+/* night */
+html[data-theme=dark] #tmMain{--tb-ink:#F3F7FF;--tb-mu:#A9B8D4;--tb-ln:#34486B;--tb-ln2:#2B3D5E;--tb-bg:#22324F;--tb-sf:#1C2B46;--tb-b:#5B9BFF;--tb-ok:#3FD9A0;--tb-bad:#FF7C7C;--tb-warn:#FFB547}
+html[data-theme=dark] #tmMain .tb-btn,html[data-theme=dark] #tmMain .tb-lang,html[data-theme=dark] #tmMain .tb-q{border-color:#3A5079}
+html[data-theme=dark] #tmMain .tb-btn.pri{background:#3E8BEA;border-color:#3E8BEA}
+html[data-theme=dark] #tmMain .tb-lang button[aria-pressed=true]{background:#5B9BFF;color:#0B1A33}
+html[data-theme=dark] #tmMain .tb-att{background:#3A2F1A;border-color:#5C4A24}html[data-theme=dark] #tmMain .tb-att span{color:#E5D3AE}
+html[data-theme=dark] #tmMain .tb-it.on,html[data-theme=dark] #tmMain .tb-fl button[aria-selected=true],html[data-theme=dark] #tmMain .tb-wks button[aria-pressed=true]{background:#24406E}
+html[data-theme=dark] #tmMain .tb-tot{background:#24406E}
+html[data-theme=dark] #tmMain .tb-days s{background:#3F6DB5}html[data-theme=dark] #tmMain .tb-days .now s{background:#7FB2FF}
+html[data-theme=dark] #tmMain .tb-k,html[data-theme=dark] #tmMain .tb-tag,html[data-theme=dark] #tmMain .tb-kc{filter:saturate(1.1) brightness(.92)}
+
+#tmMain .tb-nh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#tmMain .tb-cnt{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 7px;border-radius:99px;background:#FDF1DE;color:#A2620A;font-size:11.5px;font-weight:800}
+#tmMain .tb-cnt.c{background:#FCE7E7;color:#B33434}
+#tmMain .tb-need{max-height:420px;overflow:auto;padding-inline-end:4px}
+#tmMain .tb-need li.c{background:#FFF6F6;border-color:#F6D4D4}#tmMain .tb-need li.i{background:#FFFBF3;border-color:#F3E3C2}
+html[data-theme=dark] #tmMain .tb-need li.c{background:#3A2026;border-color:#5A2E36}html[data-theme=dark] #tmMain .tb-need li.i{background:#33291A;border-color:#4E3F22}
+html[data-theme=dark] #tmMain .tb-cnt{background:#4E3F22;color:#FFC870}html[data-theme=dark] #tmMain .tb-cnt.c{background:#5A2E36;color:#FF9A9A}
+</style><style id="hcwsCss">/* v90: the bar to switch between Headcount sheets, and «المجموع» */
+.hcws{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:8px 10px;border:1px solid #DCE5F3;border-radius:14px;background:#F5F8FE}
+.hcws-l{font-size:12px;color:#5B6B85;font-weight:700;margin-inline-end:2px}
+.hcws-c{height:34px;padding:0 16px;border-radius:99px;border:1px solid #CBD8EE;background:#fff;color:#1B2B45;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.hcws-c:hover{border-color:#1E5BC6;color:#1E5BC6}
+.hcws-c.on{background:#1E5BC6;border-color:#1E5BC6;color:#fff;box-shadow:0 4px 12px rgba(30,91,198,.22)}
+.hcws-c.miss{border-style:dashed;color:#9AA6BA}
+.hcws-c:focus-visible,.hcws-sum:focus-visible,.hcws-mini:focus-visible{outline:2px solid #1E5BC6;outline-offset:2px}
+.hcws-sp{flex:1}
+.hcws-sum{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:10px;border:1px solid #1E5BC6;background:#fff;color:#1E5BC6;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+.hcws-sum:hover{background:#EEF4FE}
+.hcws-m h3{margin:0 0 4px}
+.hcws-kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.hcws-kp>div{border:1px solid #E3E8EF;border-radius:12px;padding:10px 12px;background:#FAFCFF}
+.hcws-kp small{display:block;font-size:12px;color:#5B6B85}
+.hcws-kp b{display:block;font-size:24px;line-height:1.3;color:#0F1E3A}
+.hcws-kp b.ok{color:#14895A}.hcws-kp b.bad{color:#C43D3D}
+.hcws-kp em{font-style:normal;font-size:12px;color:#5B6B85}
+.hcws-tw{overflow-x:auto;border:1px solid #E3E8EF;border-radius:12px}
+.hcws-t{width:100%;border-collapse:collapse;font-size:12.5px}
+.hcws-t th,.hcws-t td{padding:8px;white-space:nowrap;text-align:start;border-bottom:1px solid #EEF2F7}
+.hcws-t thead th{background:#F3F6FB;color:#5B6B85;font-size:11.5px;font-weight:700;white-space:normal;line-height:1.35;vertical-align:bottom}
+.hcws-t tbody th{font-weight:800;color:#0F1E3A}
+.hcws-t td.bad{color:#C43D3D;font-weight:800}
+.hcws-t tfoot tr{background:#EEF4FE}.hcws-t tfoot th,.hcws-t tfoot td{font-weight:800;border-bottom:0}
+.hcws-t tr.miss td{color:#9AA6BA}
+.hcws-now{display:inline-block;margin-inline-start:6px;font-size:11px;font-weight:700;color:#1E5BC6;background:#E6EFFD;padding:2px 8px;border-radius:99px}
+.hcws-mini{height:28px;padding:0 10px;margin-inline-start:4px;border-radius:8px;border:1px solid #CBD8EE;background:#fff;color:#1B2B45;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.hcws-mini.bad{color:#C43D3D;border-color:#F0C9C9}
+.hcws-in{height:30px;width:150px;padding:0 8px;border:1px solid #1E5BC6;border-radius:8px;font:inherit;font-size:13px}
+.hcws-fn{margin-top:8px;font-size:12px}
+@media (max-width:700px){.hcws-kp{grid-template-columns:repeat(2,1fr)}.hcws-l{width:100%}}
+html[data-theme=dark] .hcws{background:#1B2A44;border-color:#2F4467}
+html[data-theme=dark] .hcws-l,html[data-theme=dark] .hcws-kp small,html[data-theme=dark] .hcws-kp em,html[data-theme=dark] .hcws-t thead th{color:#A9B8D4}
+html[data-theme=dark] .hcws-c,html[data-theme=dark] .hcws-sum,html[data-theme=dark] .hcws-mini{background:#22324F;border-color:#34486B;color:#F3F7FF}
+html[data-theme=dark] .hcws-c.on{background:#3E8BEA;border-color:#3E8BEA;color:#fff}
+html[data-theme=dark] .hcws-sum{color:#7FB2FF;border-color:#3E8BEA}
+html[data-theme=dark] .hcws-kp>div,html[data-theme=dark] .hcws-tw{background:#1E2D49;border-color:#34486B}
+html[data-theme=dark] .hcws-kp b,html[data-theme=dark] .hcws-t tbody th{color:#F3F7FF}
+html[data-theme=dark] .hcws-t thead th{background:#22324F}
+html[data-theme=dark] .hcws-t th,html[data-theme=dark] .hcws-t td{border-color:#2B3D5E}
+html[data-theme=dark] .hcws-t tfoot tr{background:#22324F}
+html[data-theme=dark] .hcws-now{background:#24406E;color:#9CC3FF}
+/* v90: «تحديث النظام» in the Settings bar */
+.hs-upd{flex:0 0 auto;height:34px;padding:0 14px;margin-inline-end:8px;border-radius:10px;border:1px solid #1E5BC6;background:#1E5BC6;color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+.hs-upd:hover{background:#174BA6}.hs-upd:disabled{opacity:.75;cursor:default}
+.hs-upd:focus-visible{outline:2px solid #1E5BC6;outline-offset:2px}
+@media (max-width:700px){.hs-upd{padding:0 10px;font-size:12px}}
+</style><script id="hcwsJs">/* v90 HC_WS: more than one Headcount sheet on one device (for example Delta and Upper Egypt for one HR).
+   The sheet being worked on lives where it always did (hc.store.v1 and hc.wb), so every other part of the system is unchanged.
+   The other sheets wait in IndexedDB; switching puts one away and brings the other in. «المجموع» adds them up for monitoring,
+   and «تنزيل الشيتين» downloads each sheet as its own file. Off while the folder sync between devices is on. */
+window.HC_WS = (function () {
+  "use strict";
+  const LK = "hc.ws.v1", SK = "hc.store.v1", WK = "hc.wb";
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const nf = (n) => Number(n || 0).toLocaleString("en-US");
+  const C = () => window.HC_CORE;
+  const ld = () => { try { const v = JSON.parse(localStorage.getItem(LK) || "null"); return v && Array.isArray(v.list) ? v : { list: [], active: "" }; } catch (e) { return { list: [], active: "" }; } };
+  const sv = (v) => { try { localStorage.setItem(LK, JSON.stringify(v)); } catch (e) {} };
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+
+  /* ---------- IndexedDB: the sheets that are put away ---------- */
+  let dbp = null;
+  const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open("hr-hcws", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
+  const tx = (mode, f) => db().then((d) => new Promise((res, rej) => { const t = d.transaction("kv", mode), st = t.objectStore("kv"), q = f(st); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
+  const put = (id, v) => tx("readwrite", (s) => s.put(v, id));
+  const get = (id) => tx("readonly", (s) => s.get(id));
+  const del = (id) => tx("readwrite", (s) => s.delete(id));
+
+  /* ---------- state ---------- */
+  let ADD = 0, BUSY = false, MISSING = {};
+  const syncOn = () => { try { return !!(window.HR_SYNC && window.HR_SYNC.status && window.HR_SYNC.status !== "off"); } catch (e) { return false; } };
+  const multi = () => ld().list.length >= 2;
+  const adding = () => !!ADD && Date.now() - ADD < 600000;
+  const cur = () => { const W = ld(); return W.list.find((x) => x.id === W.active) || null; };
+  const uid = () => "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+
+  /* a name for a sheet: the region most of its people are in, else its region setting, else the file name */
+  function nameOf(st) {
+    if (!st) return "شيت";
+    const gen = (r) => !r || /^(regional|region)$/i.test(String(r).trim());
+    const c = {}; (st.emps || []).forEach((e) => { const r = String(e.region || "").trim(); if (!gen(r) && e.status === "Active") c[r] = (c[r] || 0) + 1; });
+    const top = Object.keys(c).sort((a, b) => c[b] - c[a])[0];
+    const fn = String((st.meta || {}).fileName || "").replace(/\.[^.]+$/, "").replace(/man\s*-?\s*power/i, "").replace(/[_]+/g, " ").trim();
+    return top || (st.settings && !gen(st.settings.region) ? st.settings.region : "") || fn || "شيت";
+  }
+  const branchesOf = (st) => {
+    const b = new Set(); if (!st) return b; const k = C().key;
+    (st.emps || []).forEach((e) => e.branch && b.add(k(e.branch)));
+    ((st.settings || {}).plans || []).forEach((p) => p.branch && b.add(k(p.branch)));
+    Object.keys((st.settings || {}).branchMap || {}).forEach((x) => b.add(x));
+    ((st.ue || {}).sheets || []).forEach((s) => s.name && b.add(k(s.name)));
+    return b;
+  };
+  const sheetNames = (st) => ((st && st.ue && st.ue.sheets) || []).filter((s) => s.nh).map((s) => s.name);
+
+  /* the first sheet becomes the first entry the moment a second one is added */
+  function ensure() {
+    const W = ld(); if (W.list.length || !C() || !C().state.emps.length) return W;
+    const st = C().state, id = uid();
+    W.list = [{ id, name: nameOf(st), file: (st.meta || {}).fileName || "", at: (st.meta || {}).importedAt || "" }]; W.active = id; sv(W); return W;
+  }
+  /* put the open sheet away (before a switch or before a new sheet comes in) */
+  async function park() {
+    const W = ensure(), a = W.list.find((x) => x.id === W.active); if (!a) return;
+    const store = lsGet(SK), wb = lsGet(WK) || "";
+    if (!store) return;
+    await put(a.id, { store, wb, at: new Date().toISOString() });
+    try { const st = JSON.parse(store); a.file = (st.meta || {}).fileName || a.file; } catch (e) {}
+    sv(W);
+  }
+  /* "my branches" in the branch-sheet mode: every branch of every sheet, so e-mails and lists see both */
+  async function adoptAll() {
+    try {
+      if (!window.HRB || !window.HRB.adopt) return;
+      const W = ld(), names = new Set(sheetNames(C().state));
+      for (const x of W.list) { if (x.id === W.active) continue; const v = await get(x.id); if (v && v.store) { try { sheetNames(JSON.parse(v.store)).forEach((n) => names.add(n)); } catch (e) {} } }
+      if (names.size) window.HRB.adopt([...names]);
+    } catch (e) {}
+  }
+
+  /* ---------- adding a second sheet ---------- */
+  function startAdd() {
+    if (syncOn()) { note("لا يمكن رفع شيت منطقة أخرى والمزامنة بين الأجهزة مفعّلة؛ أوقف المزامنة من الإعدادات أولًا."); return; }
+    ensure(); ADD = Date.now();
+    const f = $("hcFile"); if (f) f.click();
+  }
+  /* called right before the import is saved: the open sheet is put away, so the new one is saved beside it instead of over it */
+  async function beforeCommit() { if (!adding()) return false; await park(); return true; }
+  async function afterCommit(fileName) {
+    if (!adding()) return; ADD = 0;
+    const W = ld(), st = C().state, id = uid();
+    /* two sheets with the same region name are told apart by their file names */
+    let nm = nameOf(st); const fnm = (f) => String(f || "").replace(/\.[^.]+$/, "").trim();
+    if (W.list.some((x) => x.name === nm)) { W.list.forEach((x) => { if (x.name === nm && !x.custom && x.file) x.name = fnm(x.file); }); nm = fnm(fileName) || nm + " 2"; }
+    W.list.push({ id, name: nm, file: fileName || "", at: new Date().toISOString() }); W.active = id; sv(W);
+    await adoptAll(); paint();
+    toast(`أُضيف «${nameOf(st)}». يمكنك التنقل بين الشيتين من الشريط أعلى Headcount، و«المجموع» يجمعهما.`);
+  }
+  const cancelAdd = () => { ADD = 0; };
+
+  /* ---------- switching ---------- */
+  async function switchTo(id, quiet) {
+    const W = ld(); if (BUSY || id === W.active) return true;
+    const t = W.list.find((x) => x.id === id); if (!t) return false;
+    BUSY = true;
+    try {
+      const v = await get(id);
+      if (!v || !v.store) { MISSING[id] = 1; paint(); if (!quiet) note(`بيانات «${t.name}» غير موجودة على هذا الجهاز. ارفع شيتها مرة أخرى من «رفع شيت منطقة أخرى»، ثم احذف هذه الخانة من «المجموع».`); return false; }
+      await park();
+      try { localStorage.setItem(SK, v.store); } catch (e) { note("تعذّر فتح الشيت: مساحة التخزين على هذا الجهاز ممتلئة."); return false; }
+      let wbOk = true; try { if (v.wb) localStorage.setItem(WK, v.wb); else localStorage.removeItem(WK); } catch (e) { wbOk = false; try { localStorage.removeItem(WK); } catch (er) {} }
+      const W2 = ld(); W2.active = id; sv(W2);
+      try { C().reload(); } catch (e) {}
+      await adoptAll();
+      let view = "dash"; try { view = localStorage.getItem("hc.ui.view") || "dash"; } catch (e) {}
+      try { if (window.HC_NAV) window.HC_NAV.go(view); else if (window.HC_UI) window.HC_UI.render(); } catch (e) {}
+      try { if (window.HC_UI && window.HC_UI.sync) setTimeout(window.HC_UI.sync, 700); } catch (e) {}
+      paint();
+      if (!quiet) toast(wbOk ? `تعمل الآن على «${t.name}»` : `فُتح «${t.name}»، لكن نسخة الشيت للتنزيل لم تُحفظ (المساحة ممتلئة)؛ ارفع الشيت مرة أخرى قبل التنزيل.`);
+      return true;
+    } finally { BUSY = false; }
+  }
+
+  /* ---------- the numbers of a sheet that is put away, without opening it ---------- */
+  function kpisOf(st) {
+    const c = C(), S = c.state, prev = { emps: S.emps, settings: S.settings, ue: S.ue, meta: S.meta };
+    const has = Object.prototype.hasOwnProperty, hadUe = has.call(S, "ue");
+    try {
+      const set = Object.assign(JSON.parse(JSON.stringify(c.DEFAULT_SETTINGS)), st.settings || {});
+      S.emps = st.emps || []; S.settings = set; S.meta = st.meta; if (st.ue) S.ue = st.ue; else delete S.ue;
+      return kpisNow();
+    } catch (e) { return null; }
+    finally { S.emps = prev.emps; S.settings = prev.settings; S.meta = prev.meta; if (hadUe) S.ue = prev.ue; else delete S.ue; }
+  }
+  function kpisNow() {
+    const c = C(), S = c.state, k = window.HC_UI && window.HC_UI.kpis ? window.HC_UI.kpis() : null; if (!k) return null;
+    const mk = today().slice(0, 7);
+    k.join = S.emps.filter((e) => String(e.hireDate || "").slice(0, 7) === mk).length;
+    k.branches = new Set(S.emps.filter((e) => e.status === "Active" && e.branch).map((e) => c.key(e.branch))).size;
+    return k;
+  }
+  async function all() {
+    const W = ensure(), out = [];
+    for (const x of W.list) {
+      if (x.id === W.active) { out.push({ x, k: kpisNow(), on: true }); continue; }
+      const v = await get(x.id).catch(() => null);
+      if (!v || !v.store) { MISSING[x.id] = 1; out.push({ x, k: null, miss: true }); continue; }
+      let st = null; try { st = JSON.parse(v.store); } catch (e) {}
+      out.push({ x, k: st ? kpisOf(st) : null });
+    }
+    return out;
+  }
+
+  /* ---------- the bar above Headcount ---------- */
+  function paint() {
+    /* adding a sheet is in «الملفات» (Headcount card); this bar shows once there are two */
+    let bar = $("hcws"); const W = ld();
+    if (!multi()) { if (bar) bar.remove(); return; }
+    if (!bar) { bar = document.createElement("div"); bar.id = "hcws"; bar.className = "hcws"; bar.setAttribute("role", "tablist"); bar.setAttribute("aria-label", "الشيتات"); const nb = document.querySelector("#panel-hc .hc-bar") || document.querySelector(".hc-bar"); if (nb) nb.before(bar); else return; }
+    bar.innerHTML = `<span class="hcws-l">الشيت المفتوح</span>` + W.list.map((x) => `<button type="button" role="tab" class="hcws-c${x.id === W.active ? " on" : ""}${MISSING[x.id] ? " miss" : ""}" data-ws="${esc(x.id)}" aria-selected="${x.id === W.active}">${esc(x.name)}</button>`).join("")
+      + `<span class="hcws-sp"></span><button type="button" class="hcws-sum" data-wsact="sum"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 19h16M7 15V9M12 15V5M17 15v-4"/></svg>المجموع</button>`;
+    bar.onclick = (ev) => {
+      const b = ev.target.closest("button"); if (!b) return;
+      if (b.dataset.ws) switchTo(b.dataset.ws); else if (b.dataset.wsact === "sum") sum();
+    };
+  }
+
+  /* ---------- «المجموع»: both sheets side by side, then the total ---------- */
+  async function sum() {
+    const R = await all(), ok = R.filter((r) => r.k);
+    const T = ok.reduce((a, r) => { ["active", "lo", "plan", "ex", "iss", "join", "branches"].forEach((f) => (a[f] += +r.k[f] || 0)); return a; }, { active: 0, lo: 0, plan: 0, ex: 0, iss: 0, join: 0, branches: 0 });
+    const pc = (a, b) => (b ? Math.round(a / b * 100) + "%" : "—");
+    const row = (n, k, cls, extra) => `<tr class="${cls || ""}"><th>${n}</th><td>${nf(k.active)}</td><td>${nf(k.branches)}</td><td><span dir="ltr">${nf(k.lo)} / ${nf(k.plan)}</span></td><td><b>${pc(k.lo, k.plan)}</b></td><td>${nf(k.join)}</td><td>${nf(k.ex)}</td><td class="${k.iss ? "bad" : ""}">${nf(k.iss)}</td>${extra || ""}</tr>`;
+    const body = R.map((r) => r.k ? row(esc(r.x.name) + (r.on ? ' <small class="hcws-now">مفتوح الآن</small>' : ""), r.k, "", `<td><button type="button" class="hcws-mini" data-ren="${esc(r.x.id)}">تسمية</button>${r.on ? "" : `<button type="button" class="hcws-mini bad" data-rm="${esc(r.x.id)}">إزالة</button>`}</td>`)
+      : `<tr class="miss"><th>${esc(r.x.name)}</th><td colspan="7">بياناته غير موجودة على هذا الجهاز</td><td><button type="button" class="hcws-mini bad" data-rm="${esc(r.x.id)}">إزالة</button></td></tr>`).join("");
+    const mn = new Date().toLocaleDateString("ar-EG-u-nu-latn", { month: "long", year: "numeric" });
+    modal(`<div class="hcws-m"><h3>المجموع: ${nf(ok.length)} ${ok.length === 2 ? "شيت" : "شيتات"}</h3><p class="hc-muted">أرقام كل شيت كما هو محفوظ على هذا الجهاز، ثم الإجمالي. التعديل يتم في كل شيت على حدة.</p>
+      <div class="hcws-kp"><div><small>على رأس العمل</small><b>${nf(T.active)}</b></div><div><small>تحقيق المستهدف (Loan + Senior)</small><b>${pc(T.lo, T.plan)}</b><em>${nf(T.lo)} من ${nf(T.plan)}</em></div><div><small>Joiners في ${esc(mn)}</small><b class="ok">${nf(T.join)}</b></div><div><small>Leavers في ${esc(mn)}</small><b class="bad">${nf(T.ex)}</b></div></div>
+      <div class="hcws-tw"><table class="hcws-t"><thead><tr><th>الشيت</th><th>على رأس العمل</th><th>الفروع</th><th>Loan + Senior من المستهدف</th><th>تحقيق المستهدف</th><th>Joiners الشهر</th><th>Leavers الشهر</th><th>أخطاء</th><th></th></tr></thead>
+      <tbody>${body}</tbody><tfoot>${row("الإجمالي", T, "tot", "<td></td>")}</tfoot></table></div>
+      <div class="hc-acts"><button type="button" class="btn btn-primary" data-wsact="exp">تنزيل ${ok.length === 2 ? "الشيتين" : "كل الشيتات"} محدّثة</button><button type="button" class="btn" data-close>إغلاق</button></div>
+      <p class="hc-muted hcws-fn">ينزل كل شيت في ملف مستقل بالشكل نفسه الذي رُفع به. إذا سألك المتصفح عن السماح بتنزيل أكثر من ملف، اختر «السماح».</p></div>`, true);
+    const box = $("hcModalBody"); if (!box) return;
+    box.onclick = async (ev) => {
+      const b = ev.target.closest("button"); if (!b) return;
+      if (b.dataset.wsact === "exp") { exportAll(); return; }
+      if (b.dataset.ren) {
+        const W = ld(), x = W.list.find((y) => y.id === b.dataset.ren); if (!x) return;
+        const td = b.closest("tr").querySelector("th"); td.innerHTML = `<input class="hcws-in" value="${esc(x.name)}" maxlength="40" aria-label="اسم الشيت"><button type="button" class="hcws-mini" data-sv="${esc(x.id)}">حفظ</button>`;
+        const i = td.querySelector("input"); i.focus(); i.select(); i.onkeydown = (e) => { if (e.key === "Enter") td.querySelector("[data-sv]").click(); };
+        return;
+      }
+      if (b.dataset.sv) {
+        const v = (b.previousElementSibling.value || "").trim(); if (!v) return;
+        const W = ld(), x = W.list.find((y) => y.id === b.dataset.sv); if (x) { x.name = v; x.custom = 1; sv(W); }
+        paint(); sum(); return;
+      }
+      if (b.dataset.rm) {
+        if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "تأكيد الإزالة"; return; }
+        const W = ld(); if (b.dataset.rm === W.active) return;
+        W.list = W.list.filter((y) => y.id !== b.dataset.rm); delete MISSING[b.dataset.rm]; await del(b.dataset.rm).catch(() => {});
+        if (W.list.length < 2) { W.list = []; W.active = ""; } sv(W);
+        await adoptAll(); paint(); if (W.list.length >= 2) sum(); else { closeModal(); toast("أُزيل الشيت؛ يعمل Headcount الآن بشيت واحد كما كان."); }
+      }
+    };
+  }
+  async function exportAll() {
+    const W = ld(), back = W.active, ids = W.list.filter((x) => !MISSING[x.id]).map((x) => x.id);
+    closeModal(); let n = 0;
+    for (const id of ids) {
+      if (!(await switchTo(id, true))) continue;
+      await new Promise((r) => setTimeout(r, 350));
+      const b = $("hcExportBtn"); if (b && !b.disabled) { b.click(); n++; await new Promise((r) => setTimeout(r, 2600)); }
+    }
+    await switchTo(back, true);
+    toast(n ? `نزل ${nf(n)} ${n === 2 ? "ملف" : "ملفات"}، كل شيت في ملفه` : "لم ينزل أي ملف؛ ارفع الشيتات مرة أخرى ثم حاول.");
+  }
+
+  /* ---------- Joiner and Leaver: a new joiner goes into the sheet that holds his branch ---------- */
+  function owns(branch) {
+    if (!multi()) return true;
+    const k = C().key(branch); if (!k) return true;
+    return branchesOf(C().state).has(k);
+  }
+
+  /* ---------- small helpers that use Headcount's own dialog and notice ---------- */
+  function modal(html, wide) {
+    const back = $("hcModal"), box = $("hcModalBody"); if (!back || !box) return;
+    back.hidden = false; box.className = "hc-modal" + (wide ? " wide" : ""); box.innerHTML = html;
+    box.querySelectorAll("[data-close]").forEach((b) => (b.onclick = closeModal));
+  }
+  function closeModal() { const back = $("hcModal"), box = $("hcModalBody"); if (back) back.hidden = true; if (box) { box.innerHTML = ""; box.onclick = null; } }
+  function toast(t) { const e = $("hcToast"); if (!e) return; const d = e.querySelector("div") || e; d.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (e.hidden = true), 4600); }
+  function note(t) { modal(`<h3>Headcount</h3><p class="hc-muted">${esc(t)}</p><div class="hc-acts"><button type="button" class="btn" data-close>حسنًا</button></div>`); }
+
+  /* label in front of the file name while there is more than one sheet */
+  const label = () => { const c = multi() ? cur() : null; return c ? c.name + " · " : ""; };
+
+  setTimeout(paint, 1500);
+  return { multi, syncOn, exportAll, adding, startAdd, beforeCommit, afterCommit, cancelAdd, switchTo, owns, paint, label, sum, list: () => ld().list.slice() };
+})();
+</script></body>
 </html>
