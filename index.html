@@ -20,7 +20,7 @@
    when a newer version is uploaded, a notice offers «تحديث الآن». Data stays in this browser as before. */
 (function () {
   "use strict";
-  window.HR_BUILD = "87.22677e";
+  window.HR_BUILD = "88.3a0a2b";
   if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
   let want = false;
   function banner(w) {
@@ -20220,8 +20220,8 @@ html[data-ui="en"] .pv-body,html[data-ui="en"] .paperscale,html[data-ui="en"] .s
   const CATS=[
     {k:"home",l:"الرئيسية",d:"نظرة عامة على إعداداتك وآخر التغييرات"},
     {k:"profile",l:"My Profile",d:"بياناتك التي تظهر في التوقيعات وتُستخدم كقيم افتراضية"},
-    {k:"perf",l:"تقييم الأداء",d:"نسبة أدائك الشهرية في النظام، وما يرفعها"},
-    {k:"team",l:"لوحة الفريق",d:"نشاط أعضاء الفريق ونسب أدائهم، وإضافتهم وإيقافهم"},
+    {k:"perf",l:"تقييم الأداء",d:"تقييمك الأسبوعي، وما أنجزته، وما يرفع تقييمك"},
+    {k:"team",l:"لوحة الفريق",d:"ما أنجزه كل عضو هذا الأسبوع، وآخر نشاط له، وتقييمه الأسبوعي"},
     {k:"display",l:"المظهر واللغة",d:"حجم العرض والحركة واللغة والأصوات"},
     {k:"tabs",l:"التبويبات",d:"ترتيب التبويبات وإخفاؤها وما يُفتح أولًا"},
     {k:"keys",l:"الاختصارات",d:"اختصارات لوحة المفاتيح Alt + حرف"},
@@ -25930,8 +25930,311 @@ window.HR_PERF = (function () {
 
 /* ---------- v79z: team reports — each member's system writes a usage report to a private OneDrive folder shared
    with the team manager only; the manager's «فريقي» page (Settings) reads all of them. Linking is required. ---------- */
+/* ---------- v88: the week (Sunday to Thursday) is the unit of work and of evaluation ----------
+   Volume: what was actually done (interviews, hires, resignations, contracts, letters, Manpower updates, e-mails, files),
+   working days and real working time (minutes with keyboard or mouse use while the system is in front of the user).
+   Evaluation: the same indicators as before, measured inside one week; it is final after Thursday,
+   the first week of use is never graded, and a week with fewer than 3 measurable indicators is not graded. */
+window.HR_WEEK = (function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const ld = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } };
+  const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const dg = (v) => String(v == null ? "" : v).replace(/\D/g, "");
+  const p2 = (n) => String(n).padStart(2, "0");
+  const iso = (d) => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+  const today = () => iso(new Date());
+  const D = (s) => new Date(String(s).slice(0, 10) + "T00:00:00");
+  const addD = (s, n) => { const d = D(s); d.setDate(d.getDate() + n); return iso(d); };
+  const days = (a, b) => Math.round((D(b) - D(a)) / 864e5);
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  const me = () => { try { return String((window.HR_SET && window.HR_SET.get("profile.name")) || "").trim(); } catch (e) { return ""; } };
+  const mine = (by) => { const m = me(); return !m || !by || by === m; };
+  const emps = () => (window.HC_CORE && window.HC_CORE.state && window.HC_CORE.state.emps) || [];
+  const act = () => { try { return (window.HR_ACT && window.HR_ACT.read ? window.HR_ACT.read() : []) || []; } catch (e) { return []; } };
+  const WK = "hr.perf.wk.v1", MK = "hr.min.v1";
+  const DAYN = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  const dm = (s) => String(s).slice(8, 10) + "/" + String(s).slice(5, 7);
+
+  /* ---------- the week ---------- */
+  const wkOf = (d) => { const x = D(d || today()); x.setDate(x.getDate() - x.getDay()); return iso(x); };
+  function span(ws) { const t = today(), last = addD(ws, 6), thu = addD(ws, 4); return { first: ws, last, thu, end: t < last ? t : last, cur: t >= ws && t <= last, done: t > thu }; }
+  const inP = (s, P) => { const d = String(s || "").slice(0, 10); return d >= P.first && d <= P.last; };
+  function firstUse() {
+    let s = ""; try { s = localStorage.getItem("hr.perf.since") || ""; } catch (e) {}
+    const A = act(), f = A.length ? String(A[0].t).slice(0, 10) : "";
+    return [s, f].filter(Boolean).sort()[0] || today();
+  }
+  const wLab = (ws) => { const c = wkOf(); return ws === c ? "هذا الأسبوع" : ws === addD(c, -7) ? "الأسبوع الماضي" : dm(ws) + " – " + dm(addD(ws, 4)); };
+  const wRange = (ws) => "من الأحد " + dm(ws) + " إلى الخميس " + dm(addD(ws, 4));
+  const hm = (m) => { m = Math.round(m || 0); if (!m) return "0 د"; const h = Math.floor(m / 60), r = m % 60; return h ? h + " س" + (r ? " " + r + " د" : "") : r + " د"; };
+
+  /* ---------- real working time: a minute counts when the keyboard or mouse was used in it and the system was in front of the user ---------- */
+  let lastIn = 0;
+  ["pointerdown", "keydown", "wheel", "input", "touchstart"].forEach((e) => document.addEventListener(e, () => { lastIn = Date.now(); }, { capture: true, passive: true }));
+  function tick(force) {
+    if (!force && (document.hidden || Date.now() - lastIn > 60000)) return;
+    const M = ld(MK, {}), d = today(); M[d] = (M[d] || 0) + 1;
+    const keep = Object.keys(M).sort().slice(-90), o = {}; keep.forEach((k) => (o[k] = M[k])); sv(MK, o);
+  }
+  setInterval(tick, 60000);
+
+  /* ---------- Recruitment: a new interview, or a candidate moved to another stage, is written in the activity log ---------- */
+  const STG = { offer: "عرض", signed: "وقّع العقد", withdraw: "انسحب", reject: "مرفوض", hold: "مؤجل" };
+  const SP = Storage.prototype, prevSet = SP.setItem;
+  SP.setItem = function (k, v) {
+    let fresh = null;
+    if (k === "ps.rec.v1" && this === window.localStorage) {
+      try {
+        const o = JSON.parse(this.getItem(k) || "[]"), n = JSON.parse(v || "[]");
+        if (Array.isArray(o) && Array.isArray(n)) {
+          const old = new Map(o.map((x) => [x && x.id, x])); fresh = [];
+          n.forEach((c) => { if (!c) return; const p = old.get(c.id); if (!p) fresh.push(["تسجيل مقابلة (Recruitment)", c]); else if (c.stage && p.stage !== c.stage) fresh.push(["تحديث مرحلة مرشح", c]); });
+          if (fresh.length > 3) fresh = null; /* a restored backup or an import, not work */
+        }
+      } catch (e) { fresh = null; }
+    }
+    const r = prevSet.apply(this, arguments);
+    if (fresh && fresh.length && window.HR_ACT) fresh.forEach(([a, c]) => { try { window.HR_ACT.log("data", a, c.name || "", [c.title, c.branch, a === "تحديث مرحلة مرشح" ? STG[c.stage] || c.stage : ""].filter(Boolean).join(" · ")); } catch (e) {} });
+    return r;
+  };
+
+  /* ---------- what a line of the activity log says, without the employee: kind of work and a safe detail ---------- */
+  const KINDS = [["rec", "مقابلات"], ["hire", "تعيينات"], ["leave", "استقالات"], ["ct", "عقود وتجديدات"], ["doc", "خطابات وإنذارات"], ["mp", "تحديثات Manpower"], ["mail", "إيميلات"], ["file", "ملفات"]];
+  const KL = Object.fromEntries(KINDS);
+  function kindOf(a) {
+    a = String(a || "");
+    return /مقابلة|مرشح/.test(a) ? "rec" : /^إضافة تعيين/.test(a) ? "hire" : /^إضافة استقالة/.test(a) ? "leave" : /عقد عمل|ملحق تجديد/.test(a) ? "ct"
+      : /HR Letter|إنذار|إخطار|كشف مرتب/.test(a) ? "doc" : /Manpower|البصمة/.test(a) ? "mp" : /إيميل/.test(a) ? "mail" : /ملف/.test(a) ? "file" : "other";
+  }
+  function fileKind(n) {
+    const L = [];
+    String(n || "").split(/،\s*/).forEach((f) => {
+      if (!f) return;
+      const k = /backup|نسخة/i.test(f) ? "نسخة احتياطية" : /master/i.test(f) ? "Master" : /payroll|salar|مرتبات/i.test(f) ? "المرتبات" : /hiring/i.test(f) ? "تقرير التعيينات (MF-Connect)"
+        : /resign/i.test(f) ? "ملف الاستقالات (MF-Connect)" : /joiner|leaver/i.test(f) ? "Joiner and Leaver" : /man\s*power|head\s*count|\bhc\b/i.test(f) ? "ManPower"
+        : /عقد|contract|ملحق/i.test(f) ? "عقد Word" : /كشف|payslip/i.test(f) ? "كشف مرتب" : /exit/i.test(f) ? "Exit Interview" : /\.pdf$/i.test(f) ? "ملف PDF"
+        : /\.docx?$/i.test(f) ? "ملف Word" : /\.xls[xmb]?$/i.test(f) ? "ملف Excel" : /\.json$/i.test(f) ? "نسخة احتياطية" : "ملف";
+      if (!L.includes(k)) L.push(k);
+    });
+    return L.join("، ");
+  }
+  const FL = { code: "الكود", nameEn: "الاسم", nameAr: "الاسم", nid: "الرقم القومي", title: "المسمى", location: "الفرع", hireDate: "تاريخ التعيين", lastDay: "آخر يوم", status: "الحالة", reason: "السبب", total: "الراتب", cancelled: "الإلغاء", salaryStatus: "حالة الراتب" };
+  function safeD(x) {
+    const a = String(x.a || ""), d = String(x.d || "");
+    let o = "";
+    if (/^إضافة (تعيين|استقالة)/.test(a)) o = d.split(" · ").filter((p) => p && !/\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{2,4}/.test(p)).slice(0, 2).join(" · ");
+    else if (/^إضافة موظف في Manpower/.test(a) || /مقابلة|مرشح/.test(a)) o = d;
+    else if (/Manpower|^تعديل /.test(a) && d) { const f = [...new Set(d.split(" · ").map((p) => p.split(":")[0].trim()).map((k) => FL[k] || k).filter(Boolean))]; o = f.length ? "تعديل: " + f.slice(0, 4).join("، ") : ""; }
+    else if (/ملف/.test(a)) o = fileKind(d);
+    else if (/إيميل/.test(a)) o = /leaver|استقال/i.test(d) ? "إيميل Leaver" : /joiner|تعيين/i.test(d) ? "إيميل Joiner" : /تأكيد|confirm/i.test(d) ? "تأكيد أعداد الفروع" : "";
+    return o.replace(/\d{6,}/g, "").slice(0, 80);
+  }
+  const clean = (x) => ({ t: x.t, a: x.a, k: kindOf(x.a), x: safeD(x) });
+
+  /* ---------- what was done in a week ---------- */
+  function vol(ws) {
+    const P = span(ws), F = firstUse(), A = act().filter((x) => inP(x.t, P));
+    const k = {}; KINDS.forEach(([c]) => (k[c] = 0));
+    A.forEach((x) => { const c = kindOf(x.a); if (k[c] != null) k[c]++; });
+    const R = ld("ps.rec.v1", []); if (Array.isArray(R)) k.rec = Math.max(k.rec, R.filter((c) => c && inP(c.idate, P)).length);
+    const M = ld(MK, {}); let min = 0; for (let d = P.first; d <= P.last; d = addD(d, 1)) min += +M[d] || 0;
+    const set = new Set(A.map((x) => String(x.t).slice(0, 10)).filter((d) => D(d).getDay() <= 4));
+    for (let d = P.first; d <= P.thu; d = addD(d, 1)) if ((+M[d] || 0) >= 5) set.add(d);
+    const from = F > P.first ? F : P.first, to = today() < P.thu ? today() : P.thu;
+    let wd = 0; for (let d = from; d <= to; d = addD(d, 1)) if (D(d).getDay() <= 4) wd++;
+    return { ops: A.length, days: set.size, wd, min, k };
+  }
+
+  /* ---------- the evaluation of a week ---------- */
+  function calc(ws) {
+    const P = span(ws), F = firstUse(), I = [], S = (ld(WK, {})[ws]) || {};
+    const push = (k, w, l, v, d, tip) => I.push({ k, w, l, v: v == null ? null : clamp(v), d, tip });
+    /* 1) Critical and Important cases solved within two days */
+    {
+      const R = ld("hr.perf.res.v1", []).filter((r) => inP(r.at, P) && mine(r.by)), O = ld("hr.perf.open.v1", {});
+      const sc = R.map((r) => { const d = (Date.parse(r.at) - Date.parse(r.t0)) / 864e5; return d <= 2 ? 1 : clamp(1 - (d - 2) / 8); });
+      const stale = P.cur ? Object.keys(O).filter((k) => (Date.now() - Date.parse(O[k].t)) / 864e5 >= 5).length : +S.stale || 0;
+      for (let i = 0; i < stale; i++) sc.push(0);
+      const fast = R.filter((r) => (Date.parse(r.at) - Date.parse(r.t0)) / 864e5 <= 2).length;
+      push("speed", 20, "حل الملحوظات الحرجة والمهمة", avg(sc), R.length || stale ? `حُلّت ${R.length}، منها ${fast} خلال يومين${stale ? ` · ${stale} مفتوحة منذ 5 أيام أو أكثر` : ""}` : "لا توجد ملحوظات حرجة أو مهمة هذا الأسبوع",
+        "افتح الإشعارات كل صباح وابدأ بـ«حرج»؛ ما يُحل خلال يومين يأخذ الدرجة كاملة.");
+    }
+    /* 2) the weekly branch-confirmation e-mail */
+    {
+      const sent = ld("hr.perf.bm.v1", []).some((x) => mine(x.by) && inP(x.at, P));
+      const v = P.thu < F ? null : sent ? 1 : P.done ? 0 : null;
+      push("bm", 15, "إيميل تأكيد أعداد الفروع", v, sent ? "أُرسل هذا الأسبوع" : P.thu < F ? "بدأ الاستخدام بعد موعده" : P.done ? "لم يُرسل حتى نهاية الخميس" : "لم يُرسل بعد؛ موعده قبل نهاية الخميس",
+        "أرسل إيميل تأكيد الفروع مرة كل أسبوع قبل نهاية يوم الخميس.");
+    }
+    /* 3) the letter and Leaver e-mail after a termination */
+    {
+      const T = ld("hr.perf.duty.v1", {}), L = Object.keys(T).map((k) => T[k]).filter((t) => t && !t.x && inP(t.at, P) && mine(t.by));
+      const sc = []; let late = 0;
+      L.forEach((t) => {
+        if (t.done) { const d = days(t.at, t.done); sc.push(d <= 1 ? 1 : clamp(1 - (d - 1) / 6)); if (d > 1) late++; }
+        else { const d = days(t.at, P.end); if (d > 1) { sc.push(clamp(1 - (d - 1) / 6)); late++; } }
+      });
+      push("duty", 15, "الإجراءات الإلزامية بعد إنهاء الخدمة", avg(sc), sc.length ? `${sc.length} ${sc.length <= 10 && sc.length > 2 ? "حالات" : "حالة"}${late ? ` · تأخر الخطاب أو الإيميل في ${late}` : "، كلها في يومها أو اليوم التالي"}` : "لا توجد حالات انقطاع أو إنهاء فترة اختبار هذا الأسبوع",
+        "أصدر الخطاب وأرسل إيميل Leaver في يوم إنهاء الخدمة أو اليوم التالي.");
+    }
+    /* 4) solving instead of ignoring */
+    {
+      const by = (x) => x && inP(x.at, P) && mine(x.by);
+      const ig = Object.values(ld("hr.notifs.ign.v1", {})).filter(by).length + Object.values(ld("hr.notifs.hidr.v1", {})).filter(by).length;
+      const so = ld("hr.perf.res.v1", []).filter((r) => inP(r.at, P) && mine(r.by)).length;
+      push("ign", 10, "الحل بدل التجاهل", ig + so ? so / (ig + so) : null, ig + so ? `حُلّت ${so} وتُجوهلت ${ig}` : "لا توجد ملحوظات محلولة أو متجاهلة",
+        "استخدم «تجاهل» فقط عندما تكون الملحوظة غير صحيحة فعلًا، وحل الباقي.");
+    }
+    /* 5) Joiners & Leavers closed on time: counted in the week that holds the closing date */
+    {
+      const B = window.JL_BRIDGE; let C = []; try { C = (B && B.closingsInfo ? B.closingsInfo() : []) || []; } catch (e) {}
+      let ci = null; try { ci = B && B.cycleInfo ? B.cycleInfo() : null; } catch (e) {}
+      const c = C.find((x) => x && inP(x.cut, P)), cut = c ? c.cut : ci && inP(ci.cut, P) ? ci.cut : "";
+      let v = null, d = "لا يوجد موعد إقفال في هذا الأسبوع";
+      if (c && c.closedAt) { const late = days(c.cut, String(c.closedAt).slice(0, 10)); v = late <= 0 ? 1 : 1 - late * 0.2; d = late <= 0 ? "أُقفل في موعده" : `أُقفل متأخرًا ${late} ${late === 1 ? "يوم" : "أيام"}`; }
+      else if (cut && today() > cut) { const late = days(cut, today() < P.last ? today() : P.last); v = 1 - late * 0.2; d = `لم يُقفل، ومضى على موعده ${late} ${late === 1 ? "يوم" : "أيام"}`; }
+      else if (cut) d = "موعد الإقفال " + dm(cut);
+      push("jl", 10, "إقفال شيت Joiners & Leavers", v, d, "أقفل الشهر وسلّم الشيت قبل موعد الإقفال؛ كل يوم تأخير يخصم 20%.");
+    }
+    /* 6) contracts renewed before they end */
+    {
+      let ok = 0; emps().forEach((e) => (e.hist || []).forEach((h) => { if (inP(h.at, P) && mine(h.by) && (h.ch || []).some((c) => c[0] === "lastRenewal")) ok++; }));
+      ok = Math.max(ok, act().filter((x) => inP(x.t, P) && /ملحق تجديد/.test(x.a) && mine(x.by)).length);
+      const ex = P.cur ? liveExpired() : +S.ex || 0;
+      push("ct", 10, "تجديد العقود في موعدها", ok + ex ? ok / (ok + ex) : null, ok + ex ? `${ok} تجديد${ex ? ` · ${ex} يعمل بعقد منتهٍ` : " · لا عقود منتهية"}` : "لا تجديدات ولا عقود منتهية",
+        "سجّل ملحق التجديد قبل انتهاء العقد؛ تنبيه «عقود تنتهي خلال 7 أيام» هو وقت التحرك.");
+    }
+    /* 7) new hires: hiring documents within 14 days and fingerprint within 30, counted in the week of each deadline */
+    {
+      const R = ld("ct.docs.v1", {}), T = ld("hr.perf.hd.v1", {}), H = window.HR_HIREDOCS, sc = []; let dl = 0, fl = 0;
+      emps().forEach((e) => {
+        if (!e || !e.hireDate) return;
+        const due = addD(e.hireDate, 14), due2 = addD(e.hireDate, 30), n = dg(e.nid), r = R[n];
+        if (r && !r.skip && inP(due, P) && due <= today()) {
+          let miss = 1; try { miss = H ? H.missing(n).length : 1; } catch (x) {}
+          const done = !miss ? String(T[n] || r.saved || "").slice(0, 10) : "";
+          if (done && done <= due) sc.push(1); else { sc.push(done ? 0.5 : 0); dl++; }
+        }
+        if (inP(due2, P) && due2 <= today() && e.status === "Active") { const f = String(e.fp || "").slice(0, 10); if (f && f <= due2) sc.push(1); else { sc.push(f ? 0.5 : 0); fl++; } }
+      });
+      push("hire", 10, "متابعة التعيينات الجديدة", avg(sc), sc.length ? (dl || fl ? [dl ? `مسوغات متأخرة: ${dl}` : "", fl ? `بصمة لم تُسجَّل في موعدها: ${fl}` : ""].filter(Boolean).join(" · ") : "المسوغات والبصمة في موعدها") : "لا توجد مواعيد مسوغات أو بصمة هذا الأسبوع",
+        "استلم المسوغات خلال أسبوعين من التعيين، وسجّل البصمة خلال الشهر الأول.");
+    }
+    /* 8) the main files are up to date */
+    {
+      const f = P.cur ? liveFiles() : S.files ? S.files : null;
+      push("files", 10, "تحديث الملفات الأساسية", f ? f.v : null, f ? f.d : "لا توجد بيانات لهذا الأسبوع", "ارفع ManPower كل أسبوع، وMaster كل شهر، وشيت المرتبات كل شهر.");
+    }
+    /* 9) regular use: working days with work */
+    {
+      const V = vol(ws);
+      push("reg", 10, "انتظام العمل على النظام", V.wd ? V.days / V.wd : null, V.wd ? `عمل ${V.days} من ${V.wd} ${V.wd > 2 ? "أيام" : V.wd === 2 ? "يومين" : "يوم"} عمل · وقت العمل الفعلي ${hm(V.min)}` : "لا توجد أيام عمل محسوبة بعد",
+        "سجّل كل حركة في يومها، ولا تؤجل الإدخال لآخر الأسبوع.");
+    }
+    const on = I.filter((x) => x.v != null), W = on.reduce((a, x) => a + x.w, 0);
+    const score = W ? Math.round(on.reduce((a, x) => a + x.v * x.w, 0) / W * 100) : null;
+    const st = F > P.last ? "none" : F > P.first ? "trial" : on.length < 3 ? "few" : P.cur && !P.done ? "live" : "final";
+    return { w: ws, score, st, n: on.length, I };
+  }
+  function liveExpired() { return (window.HR_NC_RAW || []).filter((r) => r && r.key === "expired").reduce((a, r) => a + (+r.n || 0), 0); }
+  function liveFiles() {
+    const H = window.HR_FILES; if (!H || !H.state) return null;
+    const L = [["hc", "ManPower"], ["master", "Master"], ["pay", "المرتبات"]], sc = [], bad = [];
+    L.forEach(([k, l]) => { let s = null; try { s = H.state(k); } catch (e) {} if (!s) return; if (s.s === "ok") sc.push(1); else { sc.push(s.s === "old" ? 0.5 : 0); bad.push(l + (s.s === "old" ? " قديم" : " لم يُرفع")); } });
+    return sc.length ? { v: avg(sc), d: bad.length ? bad.join(" · ") : "ManPower وMaster والمرتبات محدّثة" } : null;
+  }
+  /* what can only be seen live is kept for the week, so a finished week keeps its picture */
+  function keep() {
+    try {
+      const ws = wkOf(), S = ld(WK, {}), o = S[ws] || {}, O = ld("hr.perf.open.v1", {});
+      o.ex = Math.max(+o.ex || 0, liveExpired());
+      o.stale = Object.keys(O).filter((k) => (Date.now() - Date.parse(O[k].t)) / 864e5 >= 5).length;
+      const f = liveFiles(); if (f) o.files = f;
+      S[ws] = o; const ks = Object.keys(S).sort().slice(-20), n = {}; ks.forEach((k) => (n[k] = S[k])); sv(WK, n);
+    } catch (e) {}
+  }
+  setInterval(keep, 120000); setTimeout(keep, 15000);
+
+  /* ---------- the short form that travels in the team report ---------- */
+  function week(ws) { const V = vol(ws), R = calc(ws); return { w: ws, ops: V.ops, days: V.days, wd: V.wd, min: V.min, k: V.k, score: R.score, st: R.st, it: R.I.map((x) => [x.k, x.l, x.v == null ? null : Math.round(x.v * 100), x.d]) }; }
+  function weeks(n) { const c = wkOf(), out = []; for (let i = 0; i < (n || 6); i++) out.push(week(addD(c, -7 * i))); return out; }
+  function feed(n) { return act().slice(-(n || 60)).map(clean); }
+  function open() {
+    const A = (window.HR_NC && window.HR_NC.alerts) || [];
+    const L = A.filter((a) => a && a.sev >= 2).sort((a, b) => b.sev - a.sev || (b.count || 0) - (a.count || 0));
+    return { c: L.filter((a) => a.sev >= 3).length, i: L.filter((a) => a.sev === 2).length, l: L.slice(0, 8).map((a) => [String(a.title || "").replace(/\d{6,}/g, ""), a.nocount ? null : a.count || 0, a.sev]) };
+  }
+  function files() {
+    const H = window.HR_FILES, o = {}; if (!H || !H.state) return o;
+    ["hc", "master", "pay", "hiring", "leavers"].forEach((k) => { try { const s = H.state(k); o[k] = [s.s, s.d == null ? null : s.d]; } catch (e) {} });
+    return o;
+  }
+
+  /* ---------- drawing a week: used by the person's own page and by the team dashboard ---------- */
+  const grade = (s) => (s == null ? ["—", "na"] : s >= 85 ? ["ممتاز", "ex"] : s >= 70 ? ["جيد", "gd"] : s >= 50 ? ["يحتاج تحسين", "md"] : ["ضعيف", "lo"]);
+  const STL = { final: "", live: "قيد الاحتساب حتى نهاية الخميس", trial: "أسبوع البداية: لا يُقيَّم", few: "بيانات غير كافية للتقييم", none: "لم يبدأ استخدام النظام بعد" };
+  function badge(w) {
+    if (!w) return `<span class="wk-sc na">—</span>`;
+    if (w.st === "final" && w.score != null) { const [g, c] = grade(w.score); return `<span class="wk-sc ${c}"><b>${w.score}%</b>${g}</span>`; }
+    return `<span class="wk-sc na">${esc(STL[w.st] || "—")}</span>`;
+  }
+  function view(w, o) {
+    o = o || {};
+    if (!w) return `<p class="wk-none">لا توجد بيانات لهذا الأسبوع.</p>`;
+    const [g, gc] = w.st === "final" ? grade(w.score) : ["", "na"];
+    const big = w.score == null ? "—" : w.score + "%";
+    const tiles = KINDS.map(([k, l]) => `<div class="wk-t${(w.k || {})[k] ? "" : " z"}"><b>${(w.k || {})[k] || 0}</b><span>${l}</span></div>`).join("");
+    const items = (w.it || []).map(([k, l, p, d]) => { const [, c] = grade(p); return `<li class="${p == null ? "off" : ""}"><div class="wk-ih"><b>${esc(l)}</b><em class="${c}">${p == null ? "لا يُحتسب" : p + "%"}</em></div><div class="wk-bar"><s class="${c}" style="width:${p || 0}%"></s></div><p>${esc(d)}</p></li>`; }).join("");
+    return `<div class="wk">
+      <div class="wk-head"><div class="wk-big ${gc}"><b>${big}</b><span>${w.st === "final" ? g : esc(STL[w.st] || "")}</span>${w.st === "live" && w.score != null ? `<small>النتيجة حتى الآن</small>` : ""}</div>
+        <div class="wk-meta"><h4>${esc(wLab(w.w))}<small>${esc(wRange(w.w))}</small></h4>
+          <div class="wk-m"><span><b>${w.ops || 0}</b> عملية</span><span><b>${w.days || 0}</b> من ${w.wd || 0} أيام عمل</span><span>وقت العمل الفعلي <b>${hm(w.min)}</b></span></div></div></div>
+      <h5 class="wk-h5">${o.self ? "ما أنجزته" : "ما أنجزه"} في هذا الأسبوع</h5><div class="wk-tiles">${tiles}</div>
+      <h5 class="wk-h5">مؤشرات التقييم</h5><ul class="wk-items">${items}</ul></div>`;
+  }
+  function strip(W, sel, attr) {
+    W = W.filter((w, i) => i === 0 || w.w === sel || w.st !== "none" || w.ops);
+    return `<div class="wk-strip" role="tablist">${W.map((w) => { const sc = w.st === "final" && w.score != null ? w.score + "%" : w.st === "live" ? "جارٍ" : w.st === "trial" ? "بداية" : "—"; const [, c] = w.st === "final" ? grade(w.score) : ["", "na"];
+      return `<button type="button" role="tab" aria-selected="${w.w === sel}" class="wk-sb${w.w === sel ? " on" : ""}" ${attr}="${w.w}"><span>${esc(wLab(w.w))}</span><b class="${c}">${sc}</b><small>${w.ops || 0} عملية</small></button>`; }).join("")}</div>`;
+  }
+  function dayLab(d) { const t = today(); return d === t ? "اليوم" : d === addD(t, -1) ? "أمس" : DAYN[D(d).getDay()] + " " + dm(d); }
+  const lt = (s) => { const d = new Date(s); return isNaN(d) ? { d: String(s).slice(0, 10), h: "" } : { d: iso(d), h: p2(d.getHours()) + ":" + p2(d.getMinutes()) }; };
+  function feedView(L, max) {
+    L = (L || []).slice().sort((a, b) => (String(a.t) < String(b.t) ? 1 : -1)).slice(0, max || 60);
+    if (!L.length) return `<p class="wk-none">لا توجد عمليات مسجّلة بعد.</p>`;
+    let cur = "", h = "";
+    L.forEach((x) => { const t = lt(x.t); if (t.d !== cur) { if (cur) h += `</ul>`; cur = t.d; h += `<h6 class="fd-d">${esc(dayLab(t.d))}</h6><ul class="fd">`; }
+      const k = x.k || kindOf(x.a); h += `<li><time>${t.h}</time><span class="fd-k ${k}">${esc(KL[k] || "أخرى")}</span><div><b>${esc(x.a)}</b>${x.x ? `<small>${esc(x.x)}</small>` : ""}</div></li>`; });
+    return `<div class="fd-box">${h}</ul></div>`;
+  }
+
+  /* ---------- the person's own page: Settings › تقييم الأداء ---------- */
+  let SEL = "";
+  function body() {
+    const c = wkOf(), F = firstUse(); SEL = SEL || c;
+    const W = []; for (let i = 0; i < 8; i++) { const ws = addD(c, -7 * i); if (ws < wkOf(F) && i) break; W.push(week(ws)); }
+    const w = W.find((x) => x.w === SEL) || W[0], R = calc(w.w);
+    const weak = R.I.filter((x) => x.v != null && x.v < 0.85).sort((a, b) => a.v * a.w - b.v * b.w).slice(0, 3);
+    return strip(W, w.w, "data-wkm") + view(w, { self: 1 })
+      + (weak.length ? `<div class="pf-tips"><h4>كيف ترفع تقييمك</h4><ul>${weak.map((x) => `<li><b>${esc(x.l)}:</b> ${esc(x.tip)}</li>`).join("")}</ul></div>` : w.st === "final" && w.score != null ? `<div class="pf-tips ok"><h4>أسبوع ممتاز</h4><p>كل المؤشرات فوق 85%. استمر على هذا المستوى.</p></div>` : "")
+      + `<p class="pf-foot">التقييم أسبوعي من الأحد إلى الخميس، ويُعتمد بعد نهاية يوم الخميس. أول أسبوع تستخدم فيه النظام لا يُقيَّم، ولا يُقيَّم أسبوع فيه أقل من 3 مؤشرات قابلة للقياس. المؤشر الذي لا يوجد ما يقيسه لا يُحتسب، ويُوزَّع وزنه على الباقي. وقت العمل الفعلي هو الدقائق التي استُخدمت فيها لوحة المفاتيح أو الماوس والنظام أمامك.</p>`;
+  }
+  function page() { return `<div id="pfRoot" class="pf wkp">${body()}</div>`; }
+  document.addEventListener("click", (ev) => {
+    const b = ev.target && ev.target.closest && ev.target.closest("[data-wkm]"); if (!b) return;
+    SEL = b.dataset.wkm; const r = $("pfRoot"); if (r) r.innerHTML = body();
+  });
+  if (window.HR_PERF) window.HR_PERF.page = page;
+
+  return { wkOf, addD, week, weeks, calc, vol, feed, open, files, view, strip, feedView, badge, grade, wLab, hm, kindOf, safeD, fileKind, tick, keep, KINDS, page };
+})();
+
 window.HR_TEAM = (function () {
   "use strict";
+  /* v88: the dashboard measures real work: what each member did this week, what they did last, what is waiting for them, and a weekly evaluation */
   /* v83: the team without OneDrive.
      Members: every few minutes the system sends a short activity report (counts and action names only,
      never employee names, codes or numbers) to the manager's keys sheet, through the same address the activation code holds.
@@ -25967,19 +26270,21 @@ window.HR_TEAM = (function () {
     const keep = Object.keys(U).sort().slice(-70), o = {}; keep.forEach((x) => (o[x] = U[x])); sv(UK, o);
   }, true);
 
-  /* ---------- the report: counts only ---------- */
+  /* ---------- the report: v3 (v88). Kinds of work, counts and the week; never who an action was about ---------- */
   function report() {
-    const nm = me() || "بلا اسم";
+    const nm = me() || "بلا اسم", K = window.HR_WEEK;
     const A = (window.HR_ACT && window.HR_ACT.read ? window.HR_ACT.read() : []);
-    const t = today(), wk = (() => { const d = new Date(); d.setDate(d.getDate() - d.getDay()); return iso(d); })(), mk = t.slice(0, 7);
-    const day = (x) => String(x.t).slice(0, 10);
+    const t = today(), mk = t.slice(0, 7), day = (x) => String(x.t).slice(0, 10);
     const U = ld(UK, {}), tabs = {}; Object.keys(U).filter((d) => d.slice(0, 7) === mk).forEach((d) => Object.keys(U[d]).forEach((k) => (tabs[k] = (tabs[k] || 0) + U[d][k])));
-    let perf = null; try { const pm = (d) => { const [y, m] = mk.split("-").map(Number), x = new Date(y, m - 1 - d, 1); return x.getFullYear() + "-" + p2(x.getMonth() + 1); }; const R = window.HR_PERF.calc(mk); perf = { score: R.score, prev: window.HR_PERF.calc(pm(1)).score, items: R.I.map((x) => [x.l, x.v == null ? null : Math.round(x.v * 100)]) }; } catch (e) {}
-    /* the log keeps the action name and the time only: who the action was about never leaves the device */
-    const L = A.slice(-40).map((x) => ({ t: x.t, a: x.a }));
-    return { v: 2, b: BUILD(), name: nm, at: new Date().toISOString(),
-      last: A.length ? A[A.length - 1].t : "", today: A.filter((x) => day(x) === t).length, week: A.filter((x) => day(x) >= wk).length,
-      days: new Set(A.filter((x) => day(x).slice(0, 7) === mk).map(day)).size, tabs, perf, log: L };
+    let perf = null; try { const R = window.HR_PERF.calc(mk); perf = { score: R.score, items: R.I.map((x) => [x.l, x.v == null ? null : Math.round(x.v * 100)]) }; } catch (e) {}
+    const W = K ? K.weeks(6) : [], F = K ? K.feed(60) : A.slice(-40).map((x) => ({ t: x.t, a: x.a }));
+    let since = ""; try { since = localStorage.getItem("hr.perf.since") || ""; } catch (e) {}
+    const r = { v: 3, b: BUILD(), name: nm, at: new Date().toISOString(), since,
+      last: F.length ? F[F.length - 1] : null, today: A.filter((x) => day(x) === t).length, week: W[0] ? W[0].ops : 0,
+      weeks: W, feed: F, open: K ? K.open() : null, files: K ? K.files() : null, tabs, perf };
+    /* the keys sheet keeps up to 45,000 characters per person: the activity list is shortened first */
+    let n = F.length; while (JSON.stringify(r).length > 40000 && n > 10) { n -= 10; r.feed = F.slice(-n); }
+    return r;
   }
   let writing = false, lastOk = 0;
   async function write(force) {
@@ -26015,7 +26320,7 @@ window.HR_TEAM = (function () {
     } catch (e) { return { s: "net" }; }
   }
   const ERRS = { badpw: "كلمة المرور غير صحيحة.", nopw: "لم تُكتب كلمة مرور في ورقة «الإعداد» في شيت المفاتيح (الخانة الصفراء الثانية).", locked: "محاولات خاطئة كثيرة. انتظر 10 دقائق ثم حاول مرة أخرى.", net: "تعذّر الاتصال بشيت المفاتيح. تأكد من الإنترنت ثم حاول مرة أخرى.", nokey: "فعّل النظام بكود التفعيل الخاص بك أولًا.", bad: "تعذّر تنفيذ الطلب.", notfound: "لم يُعثر على هذا العضو في شيت المفاتيح." };
-  let TEAM = null, OPEN = "", ERR = "", BUSY = false, ADD = null;
+  let TEAM = null, OPEN = "", ERR = "", BUSY = false, ADD = null, WSEL = "";
   async function load() {
     if (!isMgr()) return;
     BUSY = true; draw();
@@ -26025,14 +26330,18 @@ window.HR_TEAM = (function () {
     else { ERR = r.s; if (r.s === "badpw" || r.s === "nopw") setCfg({ pw: "" }); }
     draw();
   }
-  const ago = (s) => { if (!s) return "لا يوجد"; const m = (Date.now() - Date.parse(s)) / 60000; if (isNaN(m)) return "—"; if (m < 2) return "الآن"; if (m < 60) return "منذ " + Math.round(m) + " دقيقة"; const h = m / 60; if (h < 24) return "منذ " + Math.round(h) + " ساعة"; const d = Math.floor(h / 24); return d === 1 ? "أمس" : "منذ " + d + " أيام"; };
+  const ago = (s) => { if (!s) return "لا يوجد"; const m = (Date.now() - Date.parse(s)) / 60000; if (isNaN(m)) return "—"; if (m < 2) return "الآن"; if (m < 60) return "منذ " + Math.round(m) + " دقيقة"; const h = m / 60; if (h < 24) return "منذ " + Math.round(h) + " ساعة"; const d = Math.floor(h / 24); return d === 1 ? "أمس" : d === 2 ? "منذ يومين" : "منذ " + d + " أيام"; };
   const wdays = (s) => { if (!s) return 99; let n = 0; const d = new Date(String(s).slice(0, 10) + "T00:00:00"), e = new Date(today() + "T00:00:00"); if (isNaN(d)) return 99; while (d < e) { d.setDate(d.getDate() + 1); if (d.getDay() <= 4) n++; } return n; };
+  const lastOf = (r) => (r && r.last ? (typeof r.last === "object" ? r.last : { t: r.last, a: "" }) : null);
+  const K = () => window.HR_WEEK;
+  const cw = () => (K() ? K().wkOf() : "");
+  const wkFor = (r, ws) => (r && Array.isArray(r.weeks) ? r.weeks.find((w) => w && w.w === ws) : null);
   function state(x) {
     if (!x.on) return ["stop", "موقوف"];
     if (!x.d && !x.r) return ["warn", "لم يفعّل بعد"];
-    const r = x.r || {}, w = wdays(r.last || x.l);
-    if (!r.last) return ["warn", "لم يبدأ العمل"];
-    return w >= 3 ? ["stop", "لا نشاط منذ " + w + " أيام عمل"] : w >= 1 ? ["warn", "لم يعمل اليوم"] : ["ok", "نشط"];
+    const L = lastOf(x.r), w = wdays((L && L.t) || x.l);
+    if (!L || !L.t) return ["warn", "لم يبدأ العمل"];
+    return w >= 3 ? ["stop", "لا نشاط منذ " + w + " أيام عمل"] : w >= 1 ? ["warn", "لم يعمل اليوم"] : ["ok", "نشط اليوم"];
   }
   function draw() { const el = $("tmRoot"); if (el) el.innerHTML = body(); }
   function login() {
@@ -26061,30 +26370,49 @@ window.HR_TEAM = (function () {
     if (TEAM == null) return head + `<div class="tm-card tm-empty"><p>جارٍ تحميل الفريق…</p></div>`;
     const list = TEAM;
     if (!list.length) return head + addBox() + `<div class="tm-card tm-empty"><h4>لا يوجد أعضاء بعد</h4><p>اضغط «إضافة عضو» لإضافة أول شخص.</p></div>`;
-    const act = list.filter((x) => x.on && x.r && x.r.week > 0).length, ons = list.filter((x) => x.on).length;
-    const ps = list.map((x) => x.r && x.r.perf && x.r.perf.score).filter((x) => x != null), avgP = ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : null;
-    const idle = list.filter((x) => x.on && state(x)[0] === "stop").length;
+    const ws = cw(), pw = K() ? K().addD(ws, -7) : "";
+    const on = list.filter((x) => x.on), cur = (x) => wkFor(x.r, ws), prv = (x) => wkFor(x.r, pw);
+    const active = on.filter((x) => { const w = cur(x); return w ? w.ops > 0 : x.r && x.r.week > 0; }).length;
+    const ops = on.reduce((a, x) => { const w = cur(x); return a + (w ? w.ops || 0 : 0); }, 0);
+    const fs = on.map(prv).filter((w) => w && w.st === "final" && w.score != null).map((w) => w.score), avgP = fs.length ? Math.round(fs.reduce((a, b) => a + b, 0) / fs.length) : null;
+    const crit = on.reduce((a, x) => a + ((x.r && x.r.open && x.r.open.c) || 0), 0);
     const latest = list.map((x) => x.r && x.r.b).filter(Boolean).sort().pop() || BUILD();
     const rows = list.map((x, i) => {
-      const [sc, sl] = state(x), r = x.r || {}, p = r.perf && r.perf.score;
+      const [sc, sl] = state(x), r = x.r || {}, L = lastOf(r), w = cur(x), p = prv(x), o = r.open;
       const old = r.b && latest && r.b !== latest;
-      return `<tr data-tmrow="${i}" tabindex="0"><td><b dir="auto">${esc(x.n)}</b><small dir="ltr">${esc(x.k)}</small></td><td><span class="tm-st ${sc}">${esc(sl)}</span></td><td>${ago(r.last || "")}</td>
-        <td class="n">${r.today == null ? "—" : r.today}</td><td class="n">${r.week == null ? "—" : r.week}</td><td class="n">${r.days == null ? "—" : r.days}</td>
-        <td class="n ${p == null ? "" : p >= 85 ? "ex" : p >= 70 ? "gd" : p >= 50 ? "md" : "lo"}">${p == null ? "—" : p + "%"}</td>
+      const lastCell = L && L.t ? `<b class="tm-la">${esc(L.a || "نشاط")}</b>${L.x ? `<small>${esc(L.x)}</small>` : ""}<small>${ago(L.t)}</small>` : `<span class="tm-mu">لا يوجد</span>`;
+      const wkCell = w ? `<b class="tm-big">${w.ops || 0}</b> عملية<small>${w.days || 0} من ${w.wd || 0} أيام · ${K().hm(w.min)}</small>` : r.week != null ? `<b class="tm-big">${r.week}</b> عملية<small>نسخة قديمة</small>` : `<span class="tm-mu">—</span>`;
+      const oCell = o ? (o.c || o.i ? `${o.c ? `<span class="tm-o c">${o.c} حرجة</span>` : ""}${o.i ? `<span class="tm-o i">${o.i} مهمة</span>` : ""}` : `<span class="tm-o ok">لا توجد</span>`) : `<span class="tm-mu">—</span>`;
+      let rate = `<span class="tm-mu">—</span>`;
+      if (p && p.st === "final" && p.score != null) { const [g, c] = K().grade(p.score), pp = wkFor(r, K().addD(pw, -7)), d = pp && pp.st === "final" && pp.score != null ? p.score - pp.score : null;
+        rate = `<b class="tm-rt ${c}">${p.score}%</b><small>${g}${d ? ` · <span class="${d > 0 ? "up" : "dn"}">${d > 0 ? "▲" : "▼"} ${Math.abs(d)}</span>` : ""}</small>`; }
+      else if (p && p.st === "trial") rate = `<span class="tm-mu">أسبوع البداية</span>`;
+      else if (p && p.st === "few") rate = `<span class="tm-mu">بيانات غير كافية</span>`;
+      return `<tr data-tmrow="${i}" tabindex="0"${OPEN === String(i) ? ` class="on"` : ""}><td><b dir="auto">${esc(x.n)}</b><small dir="ltr">${esc(x.k)}</small></td><td><span class="tm-st ${sc}">${esc(sl)}</span></td>
+        <td class="tm-lc">${lastCell}</td><td>${wkCell}</td><td>${oCell}</td><td>${rate}</td>
         <td class="${old ? "tm-old" : ""}">${r.b ? "v" + esc(r.b) : "—"}${old ? "<small>لم يحدّث</small>" : ""}</td>
         <td class="tm-acts">${x.on ? `<button type="button" class="tm-x stop" data-tmset="off" data-k="${esc(x.k)}">إيقاف</button>` : `<button type="button" class="tm-x on" data-tmset="on" data-k="${esc(x.k)}">تفعيل</button>`}${x.d ? `<button type="button" class="tm-x" data-tmunbind="${esc(x.k)}" title="يسمح له بفتح النظام من جهاز أو متصفح جديد">إعادة ربط الجهاز</button>` : ""}</td></tr>`;
     }).join("");
-    return head + addBox() + `<div class="tm-sum"><div><b>${act} من ${ons}</b><span>استخدموا النظام هذا الأسبوع</span></div><div><b>${avgP == null ? "—" : avgP + "%"}</b><span>متوسط نسبة الأداء</span></div><div><b>${idle}</b><span>لا نشاط منذ 3 أيام عمل أو أكثر</span></div><div><b>${list.length - ons}</b><span>موقوفون</span></div></div>
-      <div class="tm-card"><table class="tm-t"><thead><tr><th>العضو</th><th>الحالة</th><th>آخر نشاط</th><th>اليوم</th><th>الأسبوع</th><th>أيام الشهر</th><th>الأداء</th><th>الإصدار</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="tm-foot">الأرقام هي عدد العمليات التي سجّلها كل عضو في النظام، وتصل كلما فتح النظام وكان متصلًا بالإنترنت. لا تصل أسماء الموظفين ولا بياناتهم. اضغط على أي عضو لعرض التفاصيل.</p></div>
+    return head + addBox() + `<div class="tm-sum"><div><b>${active} من ${on.length}</b><span>عملوا على النظام هذا الأسبوع</span></div><div><b>${ops}</b><span>عملية للفريق هذا الأسبوع</span></div><div><b>${avgP == null ? "—" : avgP + "%"}</b><span>متوسط تقييم الأسبوع الماضي</span></div><div class="${crit ? "bad" : ""}"><b>${crit}</b><span>ملحوظات حرجة مفتوحة لدى الفريق</span></div></div>
+      <div class="tm-card"><div class="tm-scroll"><table class="tm-t"><thead><tr><th>العضو</th><th>الحالة</th><th>آخر نشاط</th><th>هذا الأسبوع</th><th>ملحوظات مفتوحة</th><th>تقييم الأسبوع الماضي</th><th>الإصدار</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="tm-foot">الأسبوع من الأحد إلى الخميس، ويُعتمد التقييم بعد نهاية يوم الخميس. أول أسبوع لكل عضو لا يُقيَّم. تصل البيانات كلما فتح العضو النظام وهو متصل بالإنترنت. لا تصل أسماء الموظفين ولا أكوادهم ولا أرقامهم: يصل نوع العملية والفرع أو المسمى فقط. اضغط على أي عضو لعرض أسبوعه بالتفصيل.</p></div>
       ${OPEN !== "" && list[+OPEN] ? detail(list[+OPEN]) : ""}`;
   }
+  const FN = { hc: "ManPower", master: "Master", pay: "المرتبات", hiring: "تقرير التعيينات", leavers: "ملف الاستقالات" };
   function detail(x) {
-    const r = x.r || {}, mx = Math.max(1, ...Object.values(r.tabs || {}));
-    return `<div class="tm-card tm-det"><div class="tm-dh"><h4 dir="auto">${esc(x.n)}</h4><span>آخر تقرير ${ago(r.at || "")} · آخر تشغيل ${ago(x.l)}</span><button type="button" class="hs-b ghost" data-tm="close">إغلاق</button></div>
-      ${x.r ? `<div class="tm-cols"><div><h5>فتح الأقسام هذا الشهر</h5>${Object.keys(TABS).map((k) => { const n = (r.tabs || {})[k] || 0; return `<div class="tm-bar2"><span>${TABS[k]}</span><i><s style="width:${n / mx * 100}%"></s></i><em>${n}</em></div>`; }).join("")}</div>
-      <div><h5>نسبة الأداء ${r.perf && r.perf.score != null ? r.perf.score + "%" : "—"}${r.perf && r.perf.prev != null ? ` <small>(الشهر السابق ${r.perf.prev}%)</small>` : ""}</h5>${((r.perf && r.perf.items) || []).map((y) => `<div class="tm-pi"><span>${esc(y[0])}</span><em>${y[1] == null ? "لا يُحتسب" : y[1] + "%"}</em></div>`).join("")}</div></div>
-      <h5>آخر العمليات</h5><ul class="tm-log">${(r.log || []).slice(-40).reverse().map((y) => `<li><time>${esc(String(y.t).slice(0, 16).replace("T", " "))}</time><b>${esc(y.a)}</b></li>`).join("") || "<li>لا عمليات مسجّلة</li>"}</ul>` : `<p class="tm-foot">لم يصل تقرير من هذا العضو بعد. يصل أول تقرير بعد أن يفعّل النظام ويفتحه وهو متصل بالإنترنت.</p>`}</div>`;
+    const r = x.r || {}, W = Array.isArray(r.weeks) ? r.weeks.filter(Boolean) : [];
+    const head = `<div class="tm-dh"><h4 dir="auto">${esc(x.n)}</h4><span>آخر تقرير ${ago(r.at || "")}${r.since ? ` · بدأ استخدام النظام ${esc(r.since.slice(8, 10) + "/" + r.since.slice(5, 7))}` : ""}</span><button type="button" class="hs-b ghost" data-tm="close">إغلاق</button></div>`;
+    if (!x.r) return `<div class="tm-card tm-det">${head}<p class="tm-foot">لم يصل تقرير من هذا العضو بعد. يصل أول تقرير بعد أن يفعّل النظام ويفتحه وهو متصل بالإنترنت.</p></div>`;
+    if (!W.length || !K()) return `<div class="tm-card tm-det">${head}<p class="tm-foot">هذا العضو يعمل على نسخة قديمة لا ترسل التقييم الأسبوعي. سيظهر أسبوعه بالتفصيل بعد أن يضغط «تحديث الآن» في النظام.</p>
+      <h5>آخر العمليات</h5><ul class="tm-log">${(r.log || []).slice(-40).reverse().map((y) => `<li><time>${esc(String(y.t).slice(0, 16).replace("T", " "))}</time><b>${esc(y.a)}</b></li>`).join("") || "<li>لا عمليات مسجّلة</li>"}</ul></div>`;
+    const sel = W.find((w) => w.w === WSEL) || W[0];
+    const o = r.open || { c: 0, i: 0, l: [] }, f = r.files || {};
+    const need = (o.l || []).map(([t, n, s]) => `<li><span class="tm-o ${s >= 3 ? "c" : "i"}">${s >= 3 ? "حرج" : "مهم"}</span><b>${esc(t)}</b>${n != null ? `<em>${n}</em>` : ""}</li>`)
+      .concat(Object.keys(FN).filter((k) => f[k] && f[k][0] !== "ok" && (k === "hc" || k === "master" || k === "pay")).map((k) => `<li><span class="tm-o i">ملف</span><b>${f[k][0] === "none" ? "لم يُرفع ملف " + FN[k] + " بعد" : "ملف " + FN[k] + " قديم: آخر رفع منذ " + f[k][1] + " يومًا"}</b></li>`));
+    const fl = Object.keys(FN).filter((k) => f[k]).map((k) => `<span class="tm-f ${f[k][0]}">${FN[k]}<small>${f[k][0] === "none" ? "لم يُرفع" : f[k][1] === 0 ? "اليوم" : f[k][1] === 1 ? "أمس" : "منذ " + f[k][1] + " يومًا"}</small></span>`).join("");
+    return `<div class="tm-card tm-det">${head}${K().strip(W, sel.w, "data-wksel")}${K().view(sel)}
+      <div class="tm-cols"><div><h5>يحتاج متابعة الآن</h5>${need.length ? `<ul class="tm-need">${need.join("")}</ul>` : `<p class="tm-ok">لا ملحوظات حرجة أو مهمة مفتوحة، والملفات الأساسية محدّثة.</p>`}${fl ? `<h5>آخر رفع للملفات</h5><div class="tm-fl">${fl}</div>` : ""}</div>
+      <div><h5>آخر النشاط</h5>${K().feedView(r.feed || [], 60)}</div></div></div>`;
   }
   function page() { setTimeout(() => { if (isMgr() && TEAM == null && !BUSY) load(); }, 0); return `<div id="tmRoot" class="tm">${body()}</div>`; }
   function toast(t) { try { (window.HR_SETTINGS_TOAST || window.toast || ((x) => console.log(x)))(t); } catch (e) {} }
@@ -26132,8 +26460,10 @@ window.HR_TEAM = (function () {
       else toast(ERRS[r.s] || "تعذّر التنفيذ");
       return;
     }
+    const wb = t.closest("[data-wksel]");
+    if (wb) { WSEL = wb.dataset.wksel; draw(); return; }
     const row = t.closest("[data-tmrow]");
-    if (row) { OPEN = OPEN === row.dataset.tmrow ? "" : row.dataset.tmrow; draw(); const d = document.querySelector(".tm-det"); if (d) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+    if (row) { OPEN = OPEN === row.dataset.tmrow ? "" : row.dataset.tmrow; WSEL = ""; draw(); const d = document.querySelector(".tm-det"); if (d) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
   });
   document.addEventListener("keydown", (ev) => {
     if (ev.key !== "Enter" || !ev.target) return;
@@ -28031,5 +28361,104 @@ html[data-theme=dark] .ctsal-sub{color:#91a6c4}
   document.addEventListener("input", (e) => { if (e.target && e.target.dataset && e.target.dataset.ctsalnew != null) { const m = document.querySelector(`[data-ctsalmsg="${e.target.dataset.ctsalnew}"]`); if (m) m.textContent = ""; } });
   window.HR_CTSAL = { settingsBlock, info };
 })();
-</script></body>
+</script><style id="hrWeekCss">/* v88: the week view (team dashboard + the person's own evaluation) */
+.tm-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tm-t td{vertical-align:middle}
+.tm-t tbody tr.on{background:#EEF4FD}
+.tm-lc{min-width:170px;max-width:240px}
+.tm-la{display:block;color:#0F1E3A;font-weight:600;font-size:12.5px;line-height:1.5}
+.tm-big{font-size:15px;color:#0F1E3A;font-variant-numeric:tabular-nums}
+.tm-mu{color:#94A3B8;font-size:12px}
+.tm-o{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;margin:1px 0 1px 4px;white-space:nowrap}
+.tm-o.c{background:#FDECEC;color:#B91C1C}.tm-o.i{background:#FFF4E5;color:#C2410C}.tm-o.ok{background:#EAF7EF;color:#1F8A56}
+.tm-rt{font-size:15px;font-variant-numeric:tabular-nums}
+.tm-rt.ex{color:#1F8A56}.tm-rt.gd{color:#1E5BC6}.tm-rt.md{color:#C2410C}.tm-rt.lo{color:#B91C1C}
+.tm-t small .up{color:#1F8A56}.tm-t small .dn{color:#B91C1C}
+.tm-sum>div.bad b{color:#B91C1C}
+.tm-det .tm-cols{margin-top:6px}
+.tm-need{list-style:none;margin:0;padding:0}
+.tm-need li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #F1F4F9;font-size:12.5px}
+.tm-need li b{flex:1;font-weight:600;color:#0F1E3A}.tm-need li em{font-style:normal;font-weight:700;color:#0F1E3A;font-variant-numeric:tabular-nums}
+.tm-ok{font-size:12.5px;color:#1F8A56;margin:0}
+.tm-fl{display:flex;flex-wrap:wrap;gap:6px}
+.tm-f{display:inline-flex;flex-direction:column;font-size:12px;font-weight:600;color:#0F1E3A;background:#F6F9FD;border:1px solid #E3EAF5;border-radius:10px;padding:5px 10px}
+.tm-f small{font-weight:400;color:#5D6E8E;font-size:11px}
+.tm-f.old{border-color:#F6D8B5;background:#FFF8EF}.tm-f.none{border-color:#F3C9C6;background:#FDF5F5}
+
+.wk-strip{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;margin-bottom:6px}
+.wk-sb{flex:0 0 auto;min-width:112px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;border:1px solid #E3EAF5;border-radius:12px;background:#fff;font:inherit;cursor:pointer;text-align:right}
+.wk-sb span{font-size:12px;color:#5D6E8E}.wk-sb b{font-size:16px;color:#0F1E3A}.wk-sb small{font-size:11px;color:#94A3B8}
+.wk-sb.on{border-color:#1E5BC6;box-shadow:0 0 0 2px rgba(30,91,198,.15);background:#F3F7FE}
+.wk-sb:focus-visible{outline:2px solid #1E5BC6;outline-offset:2px}
+.wk-sb b.ex{color:#1F8A56}.wk-sb b.gd{color:#1E5BC6}.wk-sb b.md{color:#C2410C}.wk-sb b.lo{color:#B91C1C}.wk-sb b.na{color:#94A3B8;font-size:13px}
+.wk-head{display:flex;gap:18px;align-items:center;background:#F6F9FD;border:1px solid #E3EAF5;border-radius:14px;padding:14px 16px}
+.wk-big{min-width:132px;text-align:center;padding:6px 10px;border-inline-end:1px solid #E3EAF5}
+.wk-big b{display:block;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums;color:#0F1E3A}
+.wk-big span{display:block;font-size:12px;font-weight:700;margin-top:4px;color:#5D6E8E}
+.wk-big small{display:block;font-size:11px;color:#94A3B8}
+.wk-big.ex b,.wk-big.ex span{color:#1F8A56}.wk-big.gd b,.wk-big.gd span{color:#1E5BC6}.wk-big.md b,.wk-big.md span{color:#C2410C}.wk-big.lo b,.wk-big.lo span{color:#B91C1C}
+.wk-meta h4{margin:0 0 6px;font-size:16px;color:#0F1E3A}.wk-meta h4 small{display:block;font-size:12px;font-weight:400;color:#94A3B8;margin-top:2px}
+.wk-m{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:#5D6E8E}.wk-m b{color:#0F1E3A}
+.wk-h5{font-size:13px;color:#0F1E3A;margin:14px 0 8px}
+.wk-tiles{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+.wk-t{background:#fff;border:1px solid #E3EAF5;border-radius:12px;padding:8px 10px;text-align:center}
+.wk-t b{display:block;font-size:20px;color:#1E5BC6;font-variant-numeric:tabular-nums}.wk-t span{font-size:11.5px;color:#5D6E8E}
+.wk-t.z b{color:#C3CEDF}
+.wk-items{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 22px}
+.wk-items li{padding:8px 0;border-bottom:1px solid #F1F4F9}
+.wk-ih{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}.wk-ih b{color:#0F1E3A;font-weight:600}
+.wk-ih em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.wk-ih em.ex{color:#1F8A56}.wk-ih em.gd{color:#1E5BC6}.wk-ih em.md{color:#C2410C}.wk-ih em.lo{color:#B91C1C}.wk-ih em.na{color:#94A3B8;font-weight:400}
+.wk-bar{height:5px;border-radius:99px;background:#EEF2F8;overflow:hidden;margin:5px 0}
+.wk-bar s{display:block;height:100%;border-radius:inherit;background:#1E5BC6}
+.wk-bar s.ex{background:#1F8A56}.wk-bar s.md{background:#C2410C}.wk-bar s.lo{background:#B91C1C}
+.wk-items p{margin:0;font-size:11.5px;color:#5D6E8E;line-height:1.7}
+.wk-items li.off b{color:#94A3B8}
+.wk-none{font-size:12.5px;color:#94A3B8}
+.wk-sc{display:inline-flex;align-items:baseline;gap:6px;font-size:12px;color:#5D6E8E}.wk-sc b{font-size:15px}
+.fd-box{max-height:420px;overflow:auto;padding-inline-end:4px}
+.fd-d{font-size:12px;color:#1E5BC6;margin:10px 0 4px;font-weight:700}
+.fd{list-style:none;margin:0;padding:0}
+.fd li{display:grid;grid-template-columns:44px 104px 1fr;gap:8px;align-items:start;padding:6px 0;border-bottom:1px solid #F1F4F9;font-size:12.5px}
+.fd time{color:#94A3B8;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.fd b{display:block;color:#0F1E3A;font-weight:600}.fd small{display:block;color:#5D6E8E;font-size:11.5px;margin-top:1px}
+.fd-k{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:#EEF2F8;color:#5D6E8E;text-align:center;white-space:nowrap}
+.fd-k.rec{background:#EEF0FE;color:#4338CA}.fd-k.hire{background:#EAF7EF;color:#1F8A56}.fd-k.leave{background:#FDECEC;color:#B91C1C}
+.fd-k.ct{background:#E8F1FE;color:#1E5BC6}.fd-k.doc{background:#FFF4E5;color:#C2410C}.fd-k.mp{background:#EAF6F8;color:#0E7490}
+.fd-k.mail{background:#F3EEFD;color:#6D28D9}.fd-k.file{background:#F1F5F9;color:#475569}
+.wkp .wk-head{background:#fff}
+.wkp .pf-tips{margin-top:14px}
+@media (max-width:900px){
+  .wk-tiles{grid-template-columns:repeat(4,1fr)}.wk-items{grid-template-columns:1fr}
+  .wk-head{flex-direction:column;align-items:stretch;gap:10px}.wk-big{border-inline-end:0;border-bottom:1px solid #E3EAF5;padding-bottom:10px}
+  .tm-t{min-width:860px}
+}
+
+html[data-theme=dark] .tm-t tbody tr.on{background:#17365F !important}
+html[data-theme=dark] .tm-la,html[data-theme=dark] .tm-big,html[data-theme=dark] .tm-need li b,html[data-theme=dark] .tm-need li em{color:#cbd8f2 !important}
+html[data-theme=dark] .tm-o.c{background:#301313 !important;color:#eb7b7b !important}
+html[data-theme=dark] .tm-o.i{background:#2d2112 !important;color:#f49b76 !important}
+html[data-theme=dark] .tm-o.ok{background:#112b1b !important;color:#99e8c2 !important}
+html[data-theme=dark] .tm-need li{border-bottom:1px solid #243755 !important}
+html[data-theme=dark] .tm-f{background:#162437 !important;border:1px solid #293f5d !important;color:#cbd8f2 !important}
+html[data-theme=dark] .tm-f small{color:#93a8c5 !important}
+html[data-theme=dark] .tm-f.old{border-color:#69542d !important}html[data-theme=dark] .tm-f.none{border-color:#642b2b !important}
+html[data-theme=dark] .wk-sb{background:#162437 !important;border:1px solid #293f5d !important}
+html[data-theme=dark] .wk-sb.on{background:#17365F !important;border-color:#3E8BEA !important}
+html[data-theme=dark] .wk-sb span,html[data-theme=dark] .wk-sb small{color:#93a8c5 !important}
+html[data-theme=dark] .wk-sb b{color:#cbd8f2}
+html[data-theme=dark] .wk-head,html[data-theme=dark] .wkp .wk-head{background:#1e2b3e !important;border:1px solid #273b5b !important}
+html[data-theme=dark] .wk-big{border-color:#273b5b !important}
+html[data-theme=dark] .wk-big b{color:#cbd8f2}
+html[data-theme=dark] .wk-meta h4,html[data-theme=dark] .wk-h5,html[data-theme=dark] .wk-m b,html[data-theme=dark] .wk-ih b{color:#cbd8f2 !important}
+html[data-theme=dark] .wk-m,html[data-theme=dark] .wk-items p,html[data-theme=dark] .wk-t span{color:#93a8c5 !important}
+html[data-theme=dark] .wk-t{background:#162437 !important;border:1px solid #293f5d !important}
+html[data-theme=dark] .wk-t b{color:#739eea}html[data-theme=dark] .wk-t.z b{color:#3a4f6e !important}
+html[data-theme=dark] .wk-items li,html[data-theme=dark] .fd li{border-bottom:1px solid #243755 !important}
+html[data-theme=dark] .wk-bar{background:#131e2e !important}
+html[data-theme=dark] .fd b{color:#cbd8f2 !important}html[data-theme=dark] .fd small{color:#93a8c5 !important}
+html[data-theme=dark] .fd-d{color:#739eea !important}
+html[data-theme=dark] .fd-k{background:#1e2b3e !important;color:#bbc8da !important}
+html[data-theme=dark] .tm-ok{color:#99e8c2 !important}
+</style></body>
 </html>
