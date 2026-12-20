@@ -20,7 +20,7 @@
    when a newer version is uploaded, a notice offers «تحديث الآن». Data stays in this browser as before. */
 (function () {
   "use strict";
-  window.HR_BUILD = "91.76f52c";
+  window.HR_BUILD = "93.76f52c";
   if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
   let want = false;
   function banner(w) {
@@ -165,7 +165,7 @@ fetch("tess-eng.txt").then(function(r){return r.text()}).then(function(t){window
 
   const HRB = {
     cfg: CFG, region: CFG.region,
-    mine(name) { return MINE.has(nk(name)); },
+    mine(name) { return MINE.has(nk(name)) || /resign|استقال|مستقيل|leaver|terminat/i.test(String(name || "")); },   /* the resignations sheet serves every branch; its rows are checked by their own branch */
     mineList,
     /* called with the branch sheets of a workbook being uploaded: a file holding none of the current branches is another set of branches, so take all of its sheets */
     /* every branch sheet in the uploaded file belongs to whoever uploads it, unless they narrowed the list themselves ("فروعي") and it still matches */
@@ -3782,7 +3782,7 @@ html.hr-keygate body>*:not(#hrKeyGate){visibility:hidden!important}
 #hrKeyGate .kg-brand span{font-size:14px;line-height:1.5;color:rgba(255,255,255,.6);text-align:left;border-left:1px solid rgba(255,255,255,.25);padding-left:22px}
 @media (prefers-reduced-motion:reduce){#hrKeyGate *{transition:none!important}}
 </style>
-</head>
+<style id="ctMgrCss">.ct-mgr{position:relative}.ct-mgrl{position:absolute;inset-inline:0;top:calc(100% - 18px);z-index:40;background:#fff;border:1px solid #DCE4F0;border-radius:12px;box-shadow:0 18px 40px rgba(15,30,58,.16);padding:6px;max-height:340px;overflow:auto}.ct-mgri{display:grid;gap:1px;padding:8px 10px;border-radius:9px;cursor:pointer;text-align:start}.ct-mgri b{font-size:14px;color:#0F1E3A}.ct-mgri span{font-size:13px;color:#334155}.ct-mgri small{font-size:12px;color:#5D6E8E}.ct-mgri:hover,.ct-mgri.on{background:#EEF3FC}.ct-mgre{padding:10px;font-size:13px;color:#5D6E8E}html[data-theme=dark] .ct-mgrl{background:#1e2b3e;border-color:#2a3d5e}html[data-theme=dark] .ct-mgri b{color:#e6edf7}html[data-theme=dark] .ct-mgri span,html[data-theme=dark] .ct-mgri small,html[data-theme=dark] .ct-mgre{color:#91a6c4}html[data-theme=dark] .ct-mgri:hover,html[data-theme=dark] .ct-mgri.on{background:#24375a}</style></head>
 <body>
 <script id="hrKeyJs">/* v80: activation key (حركة المفتاح). Each person gets an activation code = <web-app id>.<KEY>.
    At every start the system asks the manager's Google Sheet (Apps Script web app) whether the key is active
@@ -6224,9 +6224,9 @@ window.HR_PEN_REG = [
         <div class="step-h"><span class="step-n">1</span><h2 id="ct-s1">البطاقة</h2><span class="hint">وجه البطاقة، وظهرها إن أردت</span></div>
         <div class="drop" id="ct-drop" tabindex="0" role="button" aria-label="اختر صورة البطاقة">
           <strong>اسحب صورة البطاقة إلى هنا أو اضغط للاختيار</strong>
-          ويمكنك أيضًا لصق الصورة (Ctrl+V)
+          صورة أو ملف PDF مسوح ضوئيًا، ويمكنك أيضًا لصق الصورة (Ctrl+V)
         </div>
-        <input type="file" id="ct-file" accept="image/*" multiple hidden>
+        <input type="file" id="ct-file" accept="image/*,application/pdf,.pdf" multiple hidden>
         <div class="thumbs" id="ct-thumbs"></div>
         <div class="actions">
           <button class="btn" id="ct-readBtn" type="button" disabled>اقرأ البيانات من البطاقة</button>
@@ -8910,14 +8910,14 @@ const GOVS = {"01":"القاهرة","02":"الإسكندرية","03":"بورسع
 
 const DEFAULT_SETTINGS = {
   titles: [
-    { en: "Loan Officer", ar: ["أخصائي تمويل / مسؤول تمويل", "أخصائي تمويل", "مسؤول تمويل"], salaries: [6050, 6550], transport: 750, mobile: 100 },
-    { en: "Loan Officer LV", ar: [], salaries: [6050, 6550], transport: 750, mobile: 100 },
+    { en: "Loan Officer", ar: ["أخصائي تمويل / مسؤول تمويل", "أخصائي تمويل", "مسؤول تمويل"], salaries: [5550, 6050, 6550], transport: 750, mobile: 100 },
+    { en: "Loan Officer LV", ar: [], salaries: [5550, 6050, 6550], transport: 750, mobile: 100 },
     { en: "Senior Loan Officer", ar: ["أخصائي تمويل أول"], salaries: [7050], transport: 750, mobile: 100 },
     { en: "Senior Loan Officer LV", ar: [], salaries: [7050], transport: 750, mobile: 100 },
     { en: "Team Leader", ar: ["قائد فريق", "رئيس مجموعة"], salaries: [8250], transport: 750, mobile: 100 },
     { en: "Driver", ar: ["سائق"], salaries: [15000], transport: 4000, mobile: 0 },
     { en: "CEO", ar: ["الرئيس التنفيذي"], salaries: [], transport: 0, mobile: 0 },
-    { en: "Branch Manager", ar: [], salaries: [], transport: 0, mobile: 0 },
+    { en: "Branch Manager", ar: [], salaries: [17000], transport: 2000, mobile: 0 },
     { en: "Administration Manager", ar: [], salaries: [], transport: 0, mobile: 0 },
     { en: "Head of Operations", ar: [], salaries: [], transport: 0, mobile: 0 },
     { en: "Legal Manager", ar: [], salaries: [], transport: 0, mobile: 0 },
@@ -9022,6 +9022,17 @@ function mergeSettings(saved) {
   for (const d of DEFAULT_SETTINGS.titles) {
     const t = out.titles.find(x => x.en === d.en);
     if (t) { const have = new Set((t.ar || []).map(normAr)); t.ar = [...(t.ar || []), ...d.ar.filter(x => !have.has(normAr(x)))]; }
+  }
+  /* once: the new Loan Officer salary (6400 = 5550 + 750 + 100) reaches saved settings too; removing it later from the settings is kept */
+  out.migr = out.migr || {};
+  if (!out.migr.lo5550) {
+    for (const t of out.titles) if ((t.en === "Loan Officer" || t.en === "Loan Officer LV") && Array.isArray(t.salaries) && !t.salaries.map(Number).includes(5550)) t.salaries = [5550, ...t.salaries].map(Number).sort((a, b) => a - b);
+    out.migr.lo5550 = 1;
+  }
+  /* once: the Branch Manager scale (19,000 = 17,000 + 2,000 transport) reaches saved settings whose scale for it is still empty */
+  if (!out.migr.bm17000) {
+    for (const t of out.titles) if (t.en === "Branch Manager" && (!Array.isArray(t.salaries) || !t.salaries.length)) { t.salaries = [17000]; t.transport = 2000; t.mobile = 0; }
+    out.migr.bm17000 = 1;
   }
   return out;
 }
@@ -13337,7 +13348,7 @@ function remember(dept, job) {
 fillLists();
 
 /* ---------- salary choices by job ---------- */
-const SALARIES = { "مسؤول تمويل": ["6900", "7400"], "مسؤول تمويل اول": ["7900"], "رئيس مجموعة": ["9100"] };
+const SALARIES = { "مسؤول تمويل": ["6400", "6900", "7400"], "مسؤول تمويل اول": ["7900"], "رئيس مجموعة": ["9100"], "مدير فرع": ["19000"] };
 let salaryFromList = false;
 /* allowance written in the contract (rare): off by default, one link under the salary */
 var allowOn = false;
@@ -13487,6 +13498,24 @@ const CardOCR = (() => {
     }
     return bs > s0 * 1.08 ? best : 0;   // straighten only when it clearly helps
   }
+  // the angle of the text lines over the whole half-circle (a card photographed tilted, upside down or sideways): the text mask is
+  // projected at every angle and the angle where the lines pile up into the sharpest bands wins; turning by 90/180 is decided later
+  async function lineAngle(src) {
+    const limit = 800, w = src.width, h = src.height, k = Math.min(1, limit / Math.max(w, h));
+    const W = Math.max(32, Math.round(w * k / 32) * 32), H = Math.max(32, Math.round(h * k / 32) * 32);
+    const px = pixels(src, 0, 0, w, h, W, H), plane = W * H, x = new Float32Array(3 * plane);
+    const mean = [0.485, 0.456, 0.406], std = [0.229, 0.224, 0.225];
+    for (let i = 0; i < plane; i++) for (let ch = 0; ch < 3; ch++) x[ch * plane + i] = (px[i * 4 + ch] / 255 - mean[ch]) / std[ch];
+    const p = (await detS.run({ x: new ort.Tensor("float32", x, [1, 3, H, W]) }))[detS.outputNames[0]].data;
+    const pts = []; for (let s = 0; s < plane; s += 2) if (p[s] > 0.4) pts.push([s % W, (s / W) | 0]);
+    if (pts.length < 200) return 0;
+    const off = W + H + 4, bins = new Float64Array(2 * off + 8);
+    const score = (a) => { const ca = Math.cos(a * Math.PI / 180), sa = Math.sin(a * Math.PI / 180); bins.fill(0); for (const [qx, qy] of pts) bins[((qy * ca - qx * sa) + off) | 0]++; let sc = 0; for (const v of bins) sc += v * v; return sc; };
+    let best = 0, bs = -1; const s0 = score(0);
+    for (let a = -89; a <= 90; a += 1) { const v = score(a); if (v > bs) { bs = v; best = a; } }
+    for (let a = best - 1; a <= best + 1.01; a += 0.25) { const v = score(a); if (v > bs) { bs = v; best = a; } }
+    return bs > s0 * 1.15 && Math.abs(best) >= 3 ? best : 0;   // small tilts are left to the fine straightening
+  }
   function rotateAny(src, deg) {
     const r = deg * Math.PI / 180, cw = Math.abs(Math.cos(r)), sw = Math.abs(Math.sin(r));
     const W = Math.round(src.width * cw + src.height * sw), H = Math.round(src.width * sw + src.height * cw), c = canvasOf(W, H), g = c.getContext("2d");
@@ -13579,9 +13608,12 @@ const CardOCR = (() => {
     let best = null;
     for (const deg of [0, 90, 270, 180]) {
       const r = rotate(img, deg);
-      const boxes = (await detect(r, 736)).sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1])).slice(0, 6);
+      const boxes = (await detect(r, 736)).sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1])).slice(0, 8);
       let sc = 0;
-      for (const b of boxes) { const { t, c } = await recognize(r, b); sc += (t.match(AR) || []).length * c; }
+      for (const b of boxes) {
+        const { t, c } = await recognize(r, b); sc += (t.match(AR) || []).length * c;
+        const d = toWestern(t).replace(/\D/g, ""); for (let i = 0; i + 14 <= d.length; i++) if (nidInfo(d.slice(i, i + 14))?.ok) { sc += 1000; break; }   // a valid ID number reads only the right way up
+      }
       step && step();
       if (!best || sc > best.sc) best = { sc, deg, r };
     }
@@ -13592,7 +13624,8 @@ const CardOCR = (() => {
   async function readLines(file, onProgress) {
     await init();
     let done = 0; const total = 4 + 5 + 2, step = () => onProgress && onProgress(++done / total);
-    const img = await loadCanvas(file);
+    let img = await loadCanvas(file);
+    try { const a0 = await lineAngle(img); if (a0) img = rotateAny(img, a0); } catch (e) { /* optional */ }
     let rgb = await orient(img, step);
     try { const a = await skewAngle(rgb); if (a) rgb = rotateAny(rgb, a); } catch (e) { /* straightening is optional */ }
     const gray = autocontrastGray(rgb);
@@ -13608,6 +13641,8 @@ const CardOCR = (() => {
       const rs = []; for (const src of [rgb, gray]) { const r = await recognize(src, b); if (r.t && r.c >= 0.5) rs.push(r); }
       if (rs.length) { const t = rs.reduce((a, c) => (c.c > a.c ? c : a)); quick.push({ b, y: (b[1] + b[3]) / 2, h: b[3] - b[1], w: b[2] - b[0], t: t.t, c: t.c, m: t.m, n: rs.length }); }
     }
+    { const hs = quick.map((q) => q.h).sort((a, b) => a - b), mh = hs[hs.length >> 1] || 0;
+      for (let i = quick.length - 1; i >= 0; i--) { const t = quick[i].t, real = (t.match(AR) || []).length >= 2 || (toWestern(t).match(/\d/g) || []).length >= 4 || (t.match(/[A-Za-z]/g) || []).length >= 3; if (!real || (mh && quick[i].h > 2.5 * mh)) quick.splice(i, 1); } }
     { const lines = [], ord = quick.slice().sort((p, q) => q.w - p.w || q.c - p.c); for (const q of ord) if (!lines.some((k) => overlapSmall(k.b, q.b) >= 0.5)) lines.push(q); quick.length = 0; quick.push(...lines); }   // one entry per text line
     const HDR = /تحقيق|الشخص|بطاقة|جمهور/, arN = (t) => (t.match(AR) || []).length;
     const hasNid = (t) => { const d = toWestern(t).replace(/\D/g, ""); for (let i = 0; i + 14 <= d.length; i++) if (nidInfo(d.slice(i, i + 14))?.ok) return true; return false; };
@@ -13644,7 +13679,7 @@ const CardOCR = (() => {
       for (const r of full) { const k = key(r.t), e = cnt.get(k) || { n: 0, c: 0 }; e.n++; e.c += r.c; cnt.set(k, e); }
       // a reading that lost its last one or two letters is a truncated copy of the longer one: it votes for it
       const tot = new Map(); for (const [k, e] of cnt) tot.set(k, { n: e.n, c: e.c });
-      for (const [k, e] of cnt) for (const [k2] of cnt) if (k2 !== k && k2.length > k.length && k2.length - k.length <= 2 && k2.startsWith(k)) { const t = tot.get(k2); t.n += e.n; t.c += e.c; }
+      for (const [k, e] of cnt) for (const [k2] of cnt) if (k2 !== k && k.length >= 4 && k2.length > k.length && k2.length - k.length <= 2 && k2.startsWith(k)) { const t = tot.get(k2); t.n += e.n; t.c += e.c; }
       let bk = null, second = 0;
       for (const [k] of tot) { const e = tot.get(k); if (!bk || e.n > bk.e.n || (e.n === bk.e.n && e.c > bk.e.c)) bk = { k, e }; }
       for (const [k] of tot) if (k !== bk.k) second = Math.max(second, tot.get(k).n);
@@ -13654,7 +13689,8 @@ const CardOCR = (() => {
       best.alts = full.map((r) => r.t);
       keep.push(best);
     }
-    for (const q of extra) keep.push({ box: q.b, y: q.y, h: q.h, w: q.w, t: q.t, c: q.c, m: q.m, agree: 1, nfull: q.n, second: 0, near: 1, alts: [q.t] });   // the title line only marks the photo as a front
+    for (const q of extra) keep.push({ box: q.b, y: q.y, h: q.h, w: q.w, t: q.t, c: q.c, m: q.m, agree: 1, nfull: q.n, second: 0, near: 1, alts: [q.t] });
+    for (const q of quick) { const d = toWestern(q.t).replace(/\D/g, ""); if (d.length >= 8 && d.length <= 10 && /^(19|20)/.test(d)) keep.push({ box: q.b, y: q.y, h: q.h, w: q.w, t: q.t, c: q.c, m: q.m, agree: 1, nfull: q.n, second: 0, near: 1, alts: [q.t], dob: true }); }   // the printed birth date: only used to confirm the ID number   // the title line only marks the photo as a front
     step();
     return keep.sort((p, q) => p.y - q.y);
   }
@@ -13695,33 +13731,101 @@ function parseFront(lines) {
 const isFrontPhoto = (L) => L.some((l) => /تحقيق|الشخص|بطاقة/.test(l.t)) ||
   (!L.some((l) => /سارية|متزوج|اعزب|مسلم|مسيحي|ذكر|انثى/.test(l.t)) && !!findNIDIn(L) && L.filter((l) => (l.t.match(/[ء-ي]/g) || []).length >= 2 && l.c >= 0.6).length >= 3);   // the title line is sometimes lost on a tilted photo: a valid ID number plus name and address lines is a front
 const lineSure = (l) => l && (l.agree || 0) >= 2 && l.agree > (l.second || 0) && l.agree * 3 >= (l.nfull || 0) && l.c >= 0.85;   // the winning reading clearly leads the rival readings
+// the name must be certain: most of the independent readings give exactly the same text, rival readings are few, and the letters read with high confidence
+const nameSure = (l) => l && (l.agree || 0) >= 5 && l.agree * 2 > (l.nfull || 0) && (l.second || 0) * 3 <= l.agree && (l.c || 0) >= 0.95 && (l.m == null || l.m >= 0.85) && !/[0-9٠-٩A-Za-z]/.test(l.t);
 /* The ID number is accepted only when EVERY independent reading of the line gives the same 14 digits (a reading that lost
    digits may be a piece of it). A majority is not enough: a systematic misreading (2 read as 7) can win a vote. */
-function nidSure(l) {
+function nidSure(l, dob) {
   if (!l || !Array.isArray(l.alts) || l.alts.length < 4) return false;
   const win = toWestern(l.t).replace(/\D/g, ""); if (win.length !== 14) return false;
-  let full = 0;
+  let full = 0, bad = 0;
+  const subseq = (s, t) => { let j = 0; for (let i = 0; i < t.length && j < s.length; i++) if (t[i] === s[j]) j++; return j === s.length; };
   for (const a of l.alts) {
     const d = toWestern(a).replace(/\D/g, "");
     if (!d) continue;
     if (d === win) { full++; continue; }
-    if (d.length < win.length && win.includes(d) && d.length >= 8) continue;   // truncated copy, not a rival
-    return false;                                                           // any different number = doubt = refuse
+    if (d.length < win.length && d.length >= 8 && win.includes(d)) continue;   // truncated copy, not a rival
+    if (d.length >= 12 && d.length < win.length && subseq(d, win)) continue;   // the same number with one or two digits dropped
+    if (dob && d.length >= 12 && d.length <= 14 && !(d.length === 14 && nidInfo(d)?.ok) && (d.slice(7) === win.slice(7) || (d.length - 7 >= 5 && subseq(d.slice(7), win.slice(7))))) { bad++; continue; }   // birth date confirmed on the card: a damaged copy whose last seven digits agree is not a rival
+    if (d.length === 14 && !nidInfo(d)?.ok && [...d].filter((x, i) => x !== win[i]).length <= 3) { bad++; continue; }   // an impossible ID number, a damaged copy of the winner, cannot be the real one
+    return false;                                                           // any other different number = doubt = refuse
   }
-  return full >= 4 && (l.second || 0) === 0 && (l.c || 0) >= 0.85;
+  return full >= 4 && full >= 3 * bad && (l.c || 0) >= 0.85;
 }
+// Arabic names recorded for this ID number anywhere in the system (official report, saved joiners, employee files, ManPower, Recruitment)
+function recordedNames(nid) {
+  const out = [], add = (src, v) => { v = clean(v || ""); if (v && /[\u0621-\u064A]/.test(v)) out.push({ src, name: v }); };
+  try { const B = window.JL_BRIDGE; if (B) {
+    for (const h of (B.hiring() || [])) if (String(h.nid) === nid) add("تقرير التعيينات (MF- Connect)", h.nameAr);
+    for (const j of (B.joiners() || [])) if (String(j.nid) === nid) add("Joiner and Leaver", j.nameAr);
+    for (const e of (B.employees() || [])) if (String(e.nid) === nid) add("ملف الموظفين", e.nameAr || e.name);
+  } } catch (e) {}
+  try { for (const e of ((window.HC_CORE && HC_CORE.state && HC_CORE.state.emps) || [])) if (String(e.nid) === nid) add("شيت المانباور", e.nameAr || e.name); } catch (e) {}
+  try { for (const e of (typeof employees !== "undefined" ? employees : [])) if (String(e.nid) === nid) add("شيت الموظفين", e.name); } catch (e) {}
+  try { const R = JSON.parse(localStorage.getItem("ps.rec.v1") || "[]"); for (const c of (Array.isArray(R) ? R : [])) if (c && String(c.nid || "") === nid) add("Recruitment", c.name); } catch (e) {}
+  return out;
+}
+const nameKey = (t) => String(t || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[^\u0621-\u064A]/g, "");
 function assessFront(lines) {
   const p = parseFront(lines), problems = []; let addrSoft = false;
   const rows = p.body, sameRow = rows.some((l, i) => i && Math.abs(l.y - rows[i - 1].y) < 0.6 * Math.min(l.h, rows[i - 1].h) / 2.5);   // boxes carry 0.75x padding on each side: compare line centres with the text height
   let nameSoft = false;
-  if (rows.length !== 4 || sameRow) { nameSoft = true; addrSoft = true; }   // name and address are filled in and flagged for review; only the ID number can refuse the photo
+  if (rows.length !== 4 || sameRow) { nameSoft = true; addrSoft = true; }   // a name that is not certain refuses the photo, exactly like the ID number
   else {
-    if (!rows.slice(0, 2).every(lineSure)) nameSoft = true;
+    /* a lost line shows as a gap: the four lines (and the title above them) are evenly spaced on every card */
+    const gaps = [1, 2, 3].map((i) => rows[i].y - rows[i - 1].y), md = gaps.slice().sort((a, b) => a - b)[1];
+    const hd = lines.filter((l) => /تحقيق|الشخص|بطاقة|بطاق/.test(l.t) && l.y < rows[0].y).pop();
+    if (gaps.some((g) => g < 0.55 * md || g > 1.8 * md) || (hd && rows[0].y - hd.y > 2.3 * md)) nameSoft = true;
+    if ((normAr(rows[0].t).match(/[ء-ي]+/g) || []).length > 3) nameSoft = true;   // the first line holds the first name only
+    if (!rows.slice(0, 2).every(nameSure)) nameSoft = true;
     if (!rows.slice(2, 4).every((l) => lineSure(l) || ((l.agree || 0) > (l.second || 0) && (l.near || 0) * 2 >= (l.nfull || 0) && l.c >= 0.85))) addrSoft = true;   // the address is long and often has one doubtful letter: it is filled in and flagged, not refused
   }
   const info = p.nid ? nidInfo(p.nid) : null;
-  if (!p.hit || !info?.ok || !info.gov || !nidSure(p.hit.line)) problems.push("الرقم القومي");
-  return { ...p, ok: !problems.length, problems, addrSoft, nameSoft };
+  let dob = false;
+  if (p.nid) { const want = (p.nid[0] === "3" ? "20" : "19") + p.nid.slice(1, 7); dob = lines.some((l) => { if (!l.dob) return false; const d = toWestern(l.t).replace(/\D/g, ""); let j = 0; for (let i = 0; i < d.length && j < want.length; i++) if (d[i] === want[j]) j++; return j === want.length && d.slice(0, 4) === want.slice(0, 4); }); }
+  let clash = false;   // a birth date printed clearly on the card that differs from the one inside the ID number = refuse
+  if (p.nid) { const want = (p.nid[0] === "3" ? "20" : "19") + p.nid.slice(1, 7); clash = lines.some((l) => { if (!l.dob) return false; const d = toWestern(l.t).replace(/\D/g, ""); if (d.length !== 8) return false; const m = +d.slice(4, 6), dd = +d.slice(6, 8); return m >= 1 && m <= 12 && dd >= 1 && dd <= 31 && d !== want; }); }
+  const nidOk = !(!p.hit || !info?.ok || !info.gov || clash || !nidSure(p.hit.line, dob));
+  let nameSrc = "", nameRec = false;
+  /* the card's own readings, confirmed by the name recorded for this (certain) ID number: both name lines are in place, each line is either
+     certain or has a reading (seen at least twice, every letter readable) that together with the other line is exactly the recorded name */
+  if (nameSoft && nidOk && rows.length === 4 && !sameRow && !(normAr(rows[0].t).match(/[ء-ي]+/g) || []).slice(3).length) {
+    const gaps = [1, 2, 3].map((i) => rows[i].y - rows[i - 1].y), md = gaps.slice().sort((a, b) => a - b)[1];
+    if (!gaps.some((g) => g < 0.55 * md || g > 1.8 * md)) {
+      const opts = (l) => { if (nameSure(l)) return [l.t]; const cnt = new Map(); for (const a of (l.alts || [])) { const k = nameKey(a); if (!k || /[0-9٠-٩A-Za-z]/.test(a)) continue; const e = cnt.get(k) || { t: a, n: 0 }; e.n++; cnt.set(k, e); } return [...cnt.values()].filter((e) => e.n >= 2).map((e) => e.t); };
+      const recs = recordedNames(p.nid);
+      outer: for (const r of recs) for (const a1 of opts(rows[0])) for (const a2 of opts(rows[1])) {
+        if (nameKey(a1 + a2) === nameKey(r.name)) { p.name = clean(a1) + " " + clean(a2); nameSoft = false; nameSrc = r.src; break outer; }
+      }
+      /* no exact reading: the recorded name is used only when the first name on the card is certain and equals the record's first word, every word of
+         the second line that the card's readings agree on (two thirds of them) equals the record's word exactly, and at most one word is unclear —
+         that word must be within two letters of one of the card's readings of it (a different name is further than that) */
+      if (nameSoft && nameSure(rows[0])) {
+        const ed = (a, b) => { const m = a.length, n = b.length; let pr = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(pr[j] + 1, c[j - 1] + 1, pr[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); pr = c; } return pr[n]; };
+        const words = (x) => clean(x).replace(/(^|\s)(عبد|ابو|أبو)\s+/g, "$1$2").split(/\s+/).map(nameKey).filter(Boolean);
+        const first = words(rows[0].t), all = (rows[1].alts || []).map(words).filter((w) => w.length);
+        const lc = new Map(); for (const w of all) lc.set(w.length, (lc.get(w.length) || 0) + 1);
+        const Lm = [...lc.entries()].sort((x, y) => y[1] - x[1])[0], A = Lm ? all.filter((w) => w.length === Lm[0]) : [];
+        const fits = A.length >= 3 ? recs.filter((r) => {
+          const rk = words(r.name); if (rk.length !== first.length + A[0].length) return false;
+          for (let i = 0; i < first.length; i++) if (rk[i] !== first[i]) return false;
+          let unsure = 0;
+          for (let i = 0; i < A[0].length; i++) {
+            const col = A.map((w) => w[i]), cnt = new Map(); for (const w of col) cnt.set(w, (cnt.get(w) || 0) + 1);
+            const top = [...cnt.entries()].sort((x, y) => y[1] - x[1])[0], want = rk[first.length + i];
+            if (top[1] * 3 >= col.length * 2) { if (want !== top[0]) return false; continue; }
+            if (++unsure > 1 || want.length < 3 || !col.some((w) => ed(w, want) <= 2)) return false;
+          }
+          return true;
+        }) : [];
+        const uniq = [...new Set(fits.map((r) => nameKey(r.name)))];
+        if (uniq.length === 1) { const r = fits[0]; p.name = r.name; nameSoft = false; nameSrc = r.src; nameRec = true; }
+      }
+    }
+  }
+  if (nameSoft) problems.push("الاسم");
+  if (!nidOk) problems.push("الرقم القومي");
+  return { ...p, ok: !problems.length, problems, addrSoft, nameSoft, nameSrc, nameRec };
 }
 // the ID number on the back is printed small; use it only when it reads with high certainty
 function backNIDOf(lines) {
@@ -13738,10 +13842,104 @@ let images = [];
 const MAX_IMAGES = 2;
 let busy = false, pending = false, autoTimer = null;
 function setStatus(id, msg, cls) { const el = $(id); el.textContent = msg; el.className = "status" + (cls ? " " + cls : ""); }
+// a scanned PDF is a whole page with the card somewhere on it: each page is drawn, every card is cut out of the white page and enlarged
+function cardBoxes(cv) {
+  const W = cv.width, H = cv.height, cell = Math.max(4, Math.ceil(Math.max(W, H) / 320)), gw = Math.ceil(W / cell), gh = Math.ceil(H / cell);
+  const px = cv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, W, H).data, ink = new Uint8Array(gw * gh);
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+    let n = 0, t = 0;
+    for (let y = gy * cell; y < Math.min(H, gy * cell + cell); y += 2) for (let x = gx * cell; x < Math.min(W, gx * cell + cell); x += 2) { const i = (y * W + x) * 4; t++; if (px[i] < 236 || px[i + 1] < 236 || px[i + 2] < 236) n++; }
+    ink[gy * gw + gx] = n > t * 0.35 ? 1 : 0;
+  }
+  const seen = new Uint8Array(gw * gh), boxes = [];
+  for (let s = 0; s < gw * gh; s++) {
+    if (!ink[s] || seen[s]) continue;
+    let x0 = gw, y0 = gh, x1 = 0, y1 = 0, n = 0; const st = [s]; seen[s] = 1;
+    while (st.length) {
+      const c = st.pop(), cx = c % gw, cy = (c / gw) | 0; n++;
+      if (cx < x0) x0 = cx; if (cx > x1) x1 = cx; if (cy < y0) y0 = cy; if (cy > y1) y1 = cy;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue; const k = ny * gw + nx; if (ink[k] && !seen[k]) { seen[k] = 1; st.push(k); } }
+    }
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    if (bw >= gw * 0.12 && bh >= gh * 0.06 && n >= gw * gh * 0.01) boxes.push({ x: x0 * cell, y: y0 * cell, w: bw * cell, h: bh * cell, n });
+  }
+  return boxes.sort((a, b) => b.n - a.n).slice(0, 2).sort((a, b) => a.y - b.y || a.x - b.x);
+}
+// the scanner's JPEG images inside the PDF, at their own resolution (DCTDecode streams), largest first
+async function pdfJpegs(bytes) {
+  const out = [], n = bytes.length, sig = [115, 116, 114, 101, 97, 109];   // "stream"
+  for (let i = 0; i < n - 10 && out.length < 4; i++) {
+    if (bytes[i] !== 115) continue; let ok = true; for (let k = 1; k < 6; k++) if (bytes[i + k] !== sig[k]) { ok = false; break; } if (!ok) continue;
+    let p = i + 6; if (bytes[p] === 13) p++; if (bytes[p] === 10) p++;
+    if (bytes[p] !== 0xFF || bytes[p + 1] !== 0xD8 || bytes[p + 2] !== 0xFF) continue;
+    let e = -1; for (let j = p + 3; j < n - 1; j++) if (bytes[j] === 0xFF && bytes[j + 1] === 0xD9) { e = j + 2; const q = j + 2; let t = q; while (t < n && (bytes[t] === 13 || bytes[t] === 10 || bytes[t] === 32)) t++; if (bytes[t] === 101 && bytes[t + 1] === 110 && bytes[t + 2] === 100) break; }
+    if (e < 0) continue;
+    try { const bm = await createImageBitmap(new Blob([bytes.slice(p, e)], { type: "image/jpeg" })); if (bm.width >= 500 && bm.height >= 500) out.push(bm); } catch (x) { /* not a usable JPEG */ }
+    i = e;
+  }
+  return out.sort((a, b) => b.width * b.height - a.width * a.height);
+}
+// Lanczos-3 enlargement: keeps thin strokes and dots that a plain stretch blurs away
+function lanczosUp(src, dw, dh) {
+  const sw = src.width, sh = src.height, sd = src.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, sw, sh).data, A = 3;
+  const L = (x) => { if (x === 0) return 1; if (Math.abs(x) >= A) return 0; const px = Math.PI * x; return A * Math.sin(px) * Math.sin(px / A) / (px * px); };
+  const wts = (sN, dN) => { const sc = sN / dN, out = []; for (let i = 0; i < dN; i++) { const c = (i + 0.5) * sc - 0.5, f = Math.floor(c) - A + 1, w = []; let sum = 0; for (let k = 0; k < 2 * A; k++) { const x = f + k, v = L(c - x); w.push([Math.min(sN - 1, Math.max(0, x)), v]); sum += v; } out.push(w.map(([x, v]) => [x, v / sum])); } return out; };
+  const wx = wts(sw, dw), wy = wts(sh, dh), tmp = new Float32Array(dw * sh * 3);
+  for (let y = 0; y < sh; y++) for (let x = 0; x < dw; x++) { let r = 0, g = 0, b = 0; for (const [sx, v] of wx[x]) { const i = (y * sw + sx) * 4; r += sd[i] * v; g += sd[i + 1] * v; b += sd[i + 2] * v; } const o = (y * dw + x) * 3; tmp[o] = r; tmp[o + 1] = g; tmp[o + 2] = b; }
+  const o = document.createElement("canvas"); o.width = dw; o.height = dh; const og = o.getContext("2d"), im = og.createImageData(dw, dh), d = im.data;
+  for (let y = 0; y < dh; y++) for (let x = 0; x < dw; x++) { let r = 0, g = 0, b = 0; for (const [sy, v] of wy[y]) { const i = (sy * dw + x) * 3; r += tmp[i] * v; g += tmp[i + 1] * v; b += tmp[i + 2] * v; } const q = (y * dw + x) * 4; d[q] = r < 0 ? 0 : r > 255 ? 255 : r; d[q + 1] = g < 0 ? 0 : g > 255 ? 255 : g; d[q + 2] = b < 0 ? 0 : b > 255 ? 255 : b; d[q + 3] = 255; }
+  og.putImageData(im, 0, 0); return o;
+}
+async function pdfCards(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer()), out = [];
+  const base0 = (file.name || "card").replace(/\.pdf$/i, "");
+  /* first choice: the scanner's own images, cut and enlarged at full quality */
+  for (const bm of (await pdfJpegs(bytes)).slice(0, 2)) {
+    if (out.length >= MAX_IMAGES) break;
+    const cv = document.createElement("canvas"); cv.width = bm.width; cv.height = bm.height; const g = cv.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(bm, 0, 0);
+    const bs = cardBoxes(cv); if (!bs.length) bs.push({ x: 0, y: 0, w: cv.width, h: cv.height });
+    for (const b of bs) {
+      if (out.length >= MAX_IMAGES) break;
+      const m = Math.round(Math.max(b.w, b.h) * 0.03), x = Math.max(0, b.x - m), y = Math.max(0, b.y - m), w = Math.min(cv.width - x, b.w + 2 * m), h = Math.min(cv.height - y, b.h + 2 * m);
+      const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(cv, x, y, w, h, 0, 0, w, h);
+      const k = 1800 / Math.max(w, h); let o = c;
+      if (k > 1.05) o = lanczosUp(c, Math.round(w * k), Math.round(h * k));
+      const blob = await new Promise((res) => o.toBlob(res, "image/png"));
+      const pf = new File([blob], base0 + "-" + (out.length + 1) + ".png", { type: "image/png" }); pf.fromPdf = true; out.push(pf);
+    }
+  }
+  if (out.length) return out;
+  const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+  const base = (file.name || "card").replace(/\.pdf$/i, "");
+  for (let p = 1; p <= Math.min(pdf.numPages, 2) && out.length < MAX_IMAGES; p++) {
+    const page = await pdf.getPage(p), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(4, 3000 / Math.max(v1.width, v1.height)) });
+    const cv = document.createElement("canvas"); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+    const g = cv.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+    await page.render({ canvasContext: g, viewport: vp }).promise;
+    const bs = cardBoxes(cv); if (!bs.length) bs.push({ x: 0, y: 0, w: cv.width, h: cv.height });
+    for (const b of bs) {
+      if (out.length >= MAX_IMAGES) break;
+      const m = Math.round(Math.max(b.w, b.h) * 0.03), x = Math.max(0, b.x - m), y = Math.max(0, b.y - m), w = Math.min(cv.width - x, b.w + 2 * m), h = Math.min(cv.height - y, b.h + 2 * m);
+      const k = 1800 / Math.max(w, h), o = document.createElement("canvas"); o.width = Math.round(w * k); o.height = Math.round(h * k);
+      const og = o.getContext("2d"); og.imageSmoothingEnabled = true; og.imageSmoothingQuality = "high"; og.drawImage(cv, x, y, w, h, 0, 0, o.width, o.height);
+      const blob = await new Promise((res) => o.toBlob(res, "image/png"));
+      const pf = new File([blob], base + "-" + p + "-" + (out.length + 1) + ".png", { type: "image/png" }); pf.fromPdf = true; out.push(pf);
+    }
+  }
+  return out;
+}
 function addFiles(list) {
+  const pdfs = [...(list || [])].filter((f) => f && (f.type === "application/pdf" || /\.pdf$/i.test(f.name || "")));
+  if (pdfs.length) {
+    setStatus("readStatus", "جارٍ فتح ملف PDF…");
+    (async () => { const imgs = []; for (const f of pdfs) { try { imgs.push(...await pdfCards(f)); } catch (e) { console.error(e); } }
+      if (imgs.length) addFiles(imgs); else setStatus("readStatus", "تعذّر فتح ملف PDF. ارفع صورة للبطاقة بدلًا منه.", "bad"); })();
+    list = [...list].filter((f) => !pdfs.includes(f));
+    if (!list.length) return;
+  }
   let added = 0;
   for (const f of list || []) { if (f && /^image\//.test(f.type) && images.length < MAX_IMAGES) { images.push(f); added++; } }
-  if (!added && list && list.length) setStatus("readStatus", images.length >= MAX_IMAGES ? "يكفي وجه البطاقة وظهرها (صورتان)." : "اختر ملف صورة (JPG أو PNG).", "bad");
+  if (!added && list && list.length) setStatus("readStatus", images.length >= MAX_IMAGES ? "يكفي وجه البطاقة وظهرها (صورتان)." : "اختر صورة (JPG أو PNG) أو ملف PDF مسوح ضوئيًا.", "bad");
   drawThumbs();
   if (added) { clearTimeout(autoTimer); autoTimer = setTimeout(readCard, 500); }
 }
@@ -13822,10 +14020,11 @@ async function readCard() {
     if (!a.ok) {
       const why = a.problems.length && a.problems[0] !== "سطور الاسم والعنوان" ? "لم أتأكد من: " + a.problems.join("، ") : "";
       setStatus("readStatus", UNCLEAR, "bad");
-      showReject();
+      if (files.some((f) => f.fromPdf)) showReject("تم رفض الصورة", (why ? why + ". " : "") + "الملف الممسوح دقته منخفضة غالبًا. اضبط الماسح الضوئي على 300 DPI وأعد المسح، أو ارفع صورة واضحة للبطاقة.");
+      else showReject();
       return;
     }
-    $("name").value = a.name; $("address").value = a.address;
+    $("name").value = a.nameSoft ? "" : a.name; $("address").value = a.address;   // a name that is not clear is never written
     if (a.addrSoft) $("address").classList.add("invalid");
     if (a.nameSoft) $("name").classList.add("invalid");
     const backNid = backs.map(backNIDOf).find(Boolean) || "";
@@ -13837,7 +14036,9 @@ async function readCard() {
     }
     $("nid").value = a.nid; render();
     showLines(groups);
-    setStatus("readStatus", a.addrSoft ? "قُرئ الاسم والرقم القومي بوضوح. راجع العنوان مع البطاقة، فقد يحتاج تصحيح حرف." : "قُرئت البطاقة بوضوح. راجع البيانات معها قبل الحفظ.", "ok");
+    if (a.nameRec) { $("name").classList.add("invalid"); setStatus("readStatus", `قُرئ الرقم القومي بوضوح. الاسم غير واضح في الصورة، فأُخذ من السجل المسجَّل لهذا الرقم في «${a.nameSrc}» بعد التأكد أنه يطابق البطاقة. راجعه مع البطاقة قبل الحفظ.`, "ok"); } else
+    if (a.nameSrc) setStatus("readStatus", `قُرئ الرقم القومي بوضوح، وقُرئ الاسم من البطاقة وتطابق حرفًا بحرف مع الاسم المسجَّل لهذا الرقم في «${a.nameSrc}». راجع البيانات قبل الحفظ.`, "ok"); else
+    setStatus("readStatus", a.nameSoft ? "قُرئ الرقم القومي بوضوح، والاسم غير واضح فلم يُكتب. اكتبه من البطاقة، أو اختره من السطور المقروءة بالأسفل." : a.addrSoft ? "قُرئ الاسم والرقم القومي بوضوح. راجع العنوان مع البطاقة، فقد يحتاج تصحيح حرف." : "قُرئت البطاقة بوضوح. راجع البيانات معها قبل الحفظ.", a.nameSoft ? "bad" : "ok");
   } catch (e) {
     console.error(e);
     const where = /backend|wasm|fetch|WebAssembly/i.test(String(e && (e.message || e)))
@@ -14618,7 +14819,7 @@ window.RH=(()=>{
     const d = JL.newJoiner();
     Object.assign(J, {
       forNid: "", hrCode: "", how: "", pickedBy: "", existingId: "", masterCode: "",
-      nameEn: "", nameEnAuto: false, phone: "", title: "", titleTouched: false, location: "",
+      nameEn: "", nameEnAuto: false, phone: "", title: "", titleTouched: false, location: "", manager: "",
       recruiter: J.recruiter || prefs.recruiter || d.recruiter || "", empStatus: J.empStatus || prefs.empStatus || "Permenant",
       payPlan: J.payPlan || prefs.payPlan || "Monthly", grade: "0", erp: J.erp || prefs.erp || "YES",
       rehire: "NO", rehireForm: "NO", si: "YES", siEntry: J.siEntry || prefs.siEntry || "من المستند", siNumber: "", siCheck: null, ack: false, justSaved: "", salT: null, salM: null, salFor: "", titleManual: false, rh: null, rhFilled: [], rhShowOld: false
@@ -14726,7 +14927,7 @@ window.RH=(()=>{
     if (ex) {
       Object.assign(J, {
         existingId: ex.id, hrCode: ex.hrCode || "", how: ex.hrCode ? "saved" : "", pickedBy: ex.hrCode ? "user" : "", nameEn: ex.nameEn || "", phone: ex.phone || "", title: ex.title || "", titleTouched: true,
-        location: ex.location || "", recruiter: ex.recruiter || J.recruiter, empStatus: ex.empStatus || J.empStatus, payPlan: ex.payPlan || J.payPlan,
+        location: ex.location || "", manager: ex.manager || "", recruiter: ex.recruiter || J.recruiter, empStatus: ex.empStatus || J.empStatus, payPlan: ex.payPlan || J.payPlan,
         grade: ex.grade == null ? "0" : String(ex.grade), erp: ex.erp || J.erp, rehire: ex.rehire || "NO", rehireForm: ex.rehireForm || "NO",
         si: ex.si || "YES", siNumber: ex.siNumber || "", siCheck: ex.siCheck || null,
         siEntry: ex.siEntry || (ex.siCheck || ex.siDocNid ? "من المستند" : ex.siNumber ? "يدوي" : J.siEntry)
@@ -14768,14 +14969,15 @@ window.RH=(()=>{
     const ctA = v.ALLOW_ON && v._allow ? v._allow.n : 0;
     const transport = ctA || (own && J.salT != null ? J.salT : sT), mobile = own && J.salM != null ? J.salM : sM;
     const salEdited = !!own && (transport !== sT || mobile !== sM);
-    const over = gross > 10000 || !!ctA;   // above 10,000 the contract amount is the basic; allowances go to the payroll sheet only
+    const incl = !!(t && /^branch\s*manager$/i.test(t.en || ""));   // Branch Manager: the contract amount includes the transport allowance (19,000 = 17,000 + 2,000)
+    const over = (gross > 10000 && !incl) || !!ctA;   // above 10,000 the contract amount is the basic; allowances go to the payroll sheet only
     const basic = gross ? (over ? gross : gross - transport - mobile) : 0;
     const scale = t && t.salaries && t.salaries.length && !salEdited && !over ? t.salaries.map(Number) : null;
     const hire = $("start").value || "";
     Object.assign(rec, {
       hrCode: J.masterCode ? "" : (h ? h.hrCode : ""), code: J.masterCode ? (/^\d+$/.test(J.masterCode) ? +J.masterCode : J.masterCode) : (h ? h.code : null),
       nameAr: v.NAME, nameEn: clean(J.nameEn), nameEnAuto: J.nameEnAuto, nid, phone: J.phone,
-      recruiter: J.recruiter, title: J.title, empStatus: J.empStatus, location: J.location, grade: J.grade, payPlan: J.payPlan,
+      recruiter: J.recruiter, title: J.title, empStatus: J.empStatus, location: J.location, manager: clean(J.manager || ""), grade: J.grade, payPlan: J.payPlan,
       hireDate: hire, hireDateSource: "contract",
       gross: gross || "", total: scale ? (scale.includes(basic) ? basic : "") : (basic > 0 ? basic : ""), transport, mobile,
       salaryReason: scale ? "" : (basic > 0 ? (ctA ? "حسب العقد: أساسي وبدلات مكتوبة في العقد" : over ? "حسب العقد؛ البدلات خارج العقد" : salEdited ? "تقسيمة يدوية" : "حسب العقد") : ""), salManual: salEdited || over || undefined, allowOut: (over && !ctA) || undefined, allowIn: ctA || undefined,
@@ -14839,7 +15041,8 @@ window.RH=(()=>{
     <div class="jbanner" id="ct-jBanner" hidden></div>
     <div class="jgroup"><div class="jgroup-h">بيانات الموظف</div><div class="two">
       ${INP("nameEn", "Name (بالإنجليزية)", "ltr", ' dir="ltr"')}${INP("phone", "Phone Number", "ltr", ' inputmode="numeric" maxlength="14"')}
-      <div class="field"><label for="ct-j_title">Title <a href="#" id="ct-jTitleMode" class="jt-mode">✎ اكتب يدويًا</a></label><select id="ct-j_title"></select><input type="text" id="ct-j_titleMan" class="ltr" dir="ltr" autocomplete="off" placeholder="اكتب الـ Title بالإنجليزية" hidden><span class="note" id="ct-j_title_n"></span></div>${SEL("location", "Location")}</div></div>
+      <div class="field"><label for="ct-j_title">Title <a href="#" id="ct-jTitleMode" class="jt-mode">✎ اكتب يدويًا</a></label><select id="ct-j_title"></select><input type="text" id="ct-j_titleMan" class="ltr" dir="ltr" autocomplete="off" placeholder="اكتب الـ Title بالإنجليزية" hidden><span class="note" id="ct-j_title_n"></span></div>${SEL("location", "Location")}
+      <div class="field ct-mgr"><label for="ct-j_manager">Direct Manager</label><input type="text" id="ct-j_manager" dir="auto" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ct-mgrList" placeholder="ابحث بالاسم عربي أو إنجليزي"><div class="ct-mgrl" id="ct-mgrList" role="listbox" hidden></div><span class="note" id="ct-j_manager_n"></span></div></div></div>
     <div class="jgroup"><div class="jgroup-h">الوظيفة والنظام <span class="jsub">تُحفظ اختياراتك للموظف التالي</span></div><div class="two three">
       ${SEL("recruiter", "Recruiter")}${SEL("empStatus", "Emp. Status")}${SEL("payPlan", "Pay Plan")}
       ${INP("grade", "Grade", "ltr", ' inputmode="numeric"')}${SEL("erp", "Add on ERP")}${SEL("rehire", "Rehire")}${SEL("rehireForm", "Rehire Form &amp; Email")}</div></div>
@@ -14902,7 +15105,10 @@ window.RH=(()=>{
       if (man && document.activeElement !== ti) ti.value = J.title || "";
       F("title_n").textContent = man && J.title ? (JL.findTitle(J.title) ? "موجود في قائمة المسميات" : "Title يدوي، غير موجود في سلم الرواتب") : ""; }
     fillSelect("location", s.locations.map((x) => x.en), J.location, "اختر…");
-    fillSelect("recruiter", s.recruiters, J.recruiter, "اختر…");
+    setVal("manager", J.manager);
+    { const RC = ["Zeyad Ali", "Ahmed Samy", "Mohamed Mahmoud", "Yousef", "Tarik", "Mohamed Ahmed", "Abanoub"];   // the contract tab's recruiters: these names only
+      if (J.recruiter && !RC.includes(J.recruiter)) J.recruiter = "";
+      fillSelect("recruiter", RC, J.recruiter, "اختر…"); }
     fillSelect("empStatus", ["Permenant", "Casual"], J.empStatus);
     fillSelect("payPlan", ["Monthly", "Quarterly", "Yearly"], J.payPlan);
     for (const k of ["erp", "rehire", "rehireForm", "si"]) fillSelect(k, ["YES", "NO"], J[k]);
@@ -14968,7 +15174,7 @@ window.RH=(()=>{
       ${(() => { const h = hiringRow(), cur = $("start").value; return h && h.hireDate && cur && h.hireDate !== cur ? `<div class="row wn"><span class="mk">!</span><span>تاريخ التعيين في MF- Connect ${H(JL.fmtDate(h.hireDate))} ويختلف عن النموذج ${H(JL.fmtDate(cur))}. <button type="button" class="linkbtn" id="ct-jAdoptMF">اعتماد تاريخ MF- Connect</button></span></div>` : ""; })()}
       ${J.rh ? (() => {
         const rh = J.rh, st = $("start").value, sel = $("salarySel");
-        const sv = rh.sal ? (rh.sal.total > 10000 || rh.sal.over ? rh.sal.total : rh.sal.total + rh.sal.transport + rh.sal.mobile) : 0;
+        const sv = rh.sal ? ((rh.sal.total > 10000 && !/^branch\s*manager$/i.test(J.title || "")) || rh.sal.over ? rh.sal.total : rh.sal.total + rh.sal.transport + rh.sal.mobile) : 0;
         const canSal = sv && !$("salary").value && (sel.hidden || [...sel.options].some((o) => o.value === String(sv)));
         return `<div class="row info rh-row"><span class="mk">↻</span><span><b>Rehire</b>${rh.code ? ` · الكود ${H(rh.code)}${J.masterCode ? " من شيت الماستر، ولا حاجة إلى كود جديد من MF- Connect" : ""}` : ""}. ${J.rhFilled.length ? `كُتبت بياناته من تعيينه السابق: ${H(J.rhFilled.join("، "))}. راجعها وأكمل الباقي.` : "لا توجد بيانات سابقة كافية عنه؛ أكمل البيانات."}
           <span class="rh-dates">تاريخ التعيين الجديد: <b>${st ? H(JL.fmtDate(st)) : "يُؤخذ من تاريخ بداية العقد"}</b> · <button type="button" class="linkbtn" id="ct-rhOld">${J.rhShowOld ? "إخفاء التعيين القديم" : "عرض تاريخ التعيين القديم"}</button></span>
@@ -14978,7 +15184,7 @@ window.RH=(()=>{
       ${c.pending ? `<div class="row info"><span class="mk">i</span><span>بانتظار الكود: يُضاف من تقرير التعيينات عند رفعه في ملفات MF- Connect، ولا يُصدَّر شيت Joiner and Leaver قبل ذلك.</span></div>` : ""}
 `;
     { const o = document.getElementById("ct-rhOld"); if (o) o.onclick = () => { J.rhShowOld = !J.rhShowOld; refresh(); };
-      const s2 = document.getElementById("ct-rhSal"); if (s2) s2.onclick = () => { const r = J.rh.sal, sv = r.total > 10000 || r.over ? r.total : r.total + r.transport + r.mobile; $("salary").value = String(sv); if (!$("salarySel").hidden) $("salarySel").value = String(sv); J.ack = false; render(); refresh(); }; }
+      const s2 = document.getElementById("ct-rhSal"); if (s2) s2.onclick = () => { const r = J.rh.sal, sv = (r.total > 10000 && !/^branch\s*manager$/i.test(J.title || "")) || r.over ? r.total : r.total + r.transport + r.mobile; $("salary").value = String(sv); if (!$("salarySel").hidden) $("salarySel").value = String(sv); J.ack = false; render(); refresh(); }; }
     const ad = document.getElementById("ct-jAdoptMF"); if (ad) ad.onclick = () => { const h = hiringRow(); if (h && h.hireDate) { $("start").value = h.hireDate; J.ack = false; render(); refresh(); } };
     const a = document.getElementById("ct-jAck"); if (a) a.onchange = () => { J.ack = a.checked; refresh(); };
     const btn = $("jlBtn"); if (btn) btn.classList.toggle("ready", ok && (!c.warnings.length || J.ack));
@@ -15014,6 +15220,65 @@ window.RH=(()=>{
   const bindIn = (id, key, after) => F(id).addEventListener("input", () => { J[key] = F(id).value; J.ack = false; if (after) after(); schedule(); });
   bindIn("nameEn", "nameEn", () => { J.nameEnAuto = false; });
   bindIn("phone", "phone"); bindIn("grade", "grade"); bindIn("siNumber", "siNumber");
+  /* Direct Manager: names from the ManPower sheet uploaded in Headcount (its Direct Manager column and its active employees) */
+  (() => {
+    const inp = F("manager"), list = document.getElementById("ct-mgrList"); let items = [], hi = -1;
+    const nz = (x) => String(x == null ? "" : x).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[^a-z0-9\u0621-\u064a]+/g, " ").trim();
+    const bk = (x) => nz(String(x || "").split(/\s[-–]\s|\//)[0]).replace(/\s/g, "");
+    const MG = /manager|leader|supervisor|director|head|مدير|مشرف|رئيس/i;
+    function pool() {
+      const E = (window.HC_CORE && HC_CORE.state && HC_CORE.state.emps) || [], out = [], seen = new Map();
+      for (const e of E) {
+        const m = clean(e.manager || ""); if (!m) continue;
+        const k = nz(m), b = e.location || e.branch || "";
+        if (!seen.has(k)) { const o = { v: m, en: m, ar: "", sub: "", n: 0, br: {}, mc: 1 }; seen.set(k, o); out.push(o); }
+        const o = seen.get(k); o.n++; o.br[bk(b)] = (o.br[bk(b)] || 0) + 1; o.br[bk(e.branch)] = (o.br[bk(e.branch)] || 0) + 1;
+      }
+      /* a short name in the Direct Manager column ("Alaa Samy") is the employee whose full name starts with it: it takes his Arabic name and title */
+      const act = E.filter((e) => (!e.status || e.status === "Active") && (e.name || e.nameAr)), used = new Set();
+      for (const o of out) {
+        const k = nz(o.v); if (!k) continue;
+        const hits = act.filter((e) => { const a = nz(e.name), b = nz(e.nameAr); return a === k || a.startsWith(k + " ") || b === k || b.startsWith(k + " "); });
+        const h = hits.length === 1 ? hits[0] : hits.filter((e) => o.br[bk(e.location || e.branch)] || o.br[bk(e.branch)]).length === 1 ? hits.find((e) => o.br[bk(e.location || e.branch)] || o.br[bk(e.branch)]) : null;
+        if (h) { o.ar = clean(h.nameAr || ""); o.en2 = clean(h.name || ""); o.sub = [h.title, h.location || h.branch].filter(Boolean).join(" · "); used.add(h); }
+      }
+      for (const e of E) {
+        if (e.status && e.status !== "Active") continue;
+        if (used.has(e)) continue;
+        const en = clean(e.name || ""), ar = clean(e.nameAr || ""); if (!en && !ar) continue;
+        const k = nz(en || ar); if (seen.has(k)) { const o = seen.get(k); o.ar = o.ar || ar; o.sub = o.sub || [e.title, e.location || e.branch].filter(Boolean).join(" · "); continue; }
+        const o = { v: en || ar, en, ar: en ? ar : "", sub: [e.title, e.location || e.branch].filter(Boolean).join(" · "), n: 0, br: { [bk(e.location || e.branch)]: 1, [bk(e.branch)]: 1 }, mc: 0, mg: MG.test(e.title || "") };
+        seen.set(k, o); out.push(o);
+      }
+      for (const o of out) { o.key = nz(o.en + " " + (o.en2 || "") + " " + o.ar + " " + o.v); }
+      return out;
+    }
+    const H2 = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    function show() {
+      const q = nz(inp.value), toks = q ? q.split(" ") : [], P = pool(), here = bk(J.location || "");
+      const note = document.getElementById("ct-j_manager_n");
+      if (!P.length) { list.hidden = true; inp.setAttribute("aria-expanded", "false"); note.textContent = "ارفع شيت المانباور من تبويب Headcount لتظهر الأسماء، أو اكتب الاسم يدويًا."; return; }
+      note.textContent = "";
+      const sc = (o) => (o.mc ? 1000 + o.n : 0) + (o.mg ? 300 : 0) + (here && o.br[here] ? 5000 + o.br[here] : 0) + (q && o.key.startsWith(q) ? 50 : 0);
+      items = P.filter((o) => toks.every((t) => o.key.includes(t)) && (q || o.mc || o.mg)).sort((a, b) => sc(b) - sc(a)).slice(0, 8); hi = -1;
+      if (!items.length) { list.innerHTML = '<div class="ct-mgre">لا يوجد اسم مطابق في شيت المانباور؛ سيُحفظ ما كتبته كما هو.</div>'; list.style.top = (inp.offsetTop + inp.offsetHeight + 4) + "px"; list.hidden = !q; inp.setAttribute("aria-expanded", String(!!q)); return; }
+      list.innerHTML = items.map((o, i) => `<div class="ct-mgri" role="option" id="ct-mgro${i}" data-i="${i}"><b dir="auto">${H2(o.en || o.ar)}</b>${o.en && o.ar ? `<span dir="rtl">${H2(o.ar)}</span>` : ""}<small>${o.mc ? `مدير مباشر لـ ${o.n} في المانباور${o.sub ? " · " + H2(o.sub) : ""}` : H2(o.sub)}${here && o.br[here] ? " · نفس الفرع" : ""}</small></div>`).join("");
+      list.style.top = (inp.offsetTop + inp.offsetHeight + 4) + "px"; list.hidden = false; inp.setAttribute("aria-expanded", "true");
+    }
+    function pick(i) { const o = items[i]; if (!o) return; inp.value = o.v; J.manager = o.v; J.ack = false; list.hidden = true; inp.setAttribute("aria-expanded", "false"); schedule(); }
+    function mark() { [...list.querySelectorAll(".ct-mgri")].forEach((el, i) => el.classList.toggle("on", i === hi)); if (hi >= 0) inp.setAttribute("aria-activedescendant", "ct-mgro" + hi); else inp.removeAttribute("aria-activedescendant"); }
+    inp.addEventListener("input", () => { J.manager = inp.value; J.ack = false; show(); schedule(); });
+    inp.addEventListener("focus", show);
+    inp.addEventListener("keydown", (e) => {
+      if (list.hidden) { if (e.key === "ArrowDown") { show(); e.preventDefault(); } return; }
+      if (e.key === "ArrowDown") { hi = Math.min(items.length - 1, hi + 1); mark(); e.preventDefault(); }
+      else if (e.key === "ArrowUp") { hi = Math.max(0, hi - 1); mark(); e.preventDefault(); }
+      else if (e.key === "Enter" && hi >= 0) { pick(hi); e.preventDefault(); }
+      else if (e.key === "Escape") { list.hidden = true; inp.setAttribute("aria-expanded", "false"); }
+    });
+    list.addEventListener("mousedown", (e) => { const it = e.target.closest(".ct-mgri"); if (it) { e.preventDefault(); pick(+it.dataset.i); } });
+    inp.addEventListener("blur", () => setTimeout(() => { list.hidden = true; inp.setAttribute("aria-expanded", "false"); }, 120));
+  })();
   document.getElementById("ct-jTitleMode").addEventListener("click", (e) => { e.preventDefault(); J.titleManual = !J.titleManual; if (!J.titleManual && !JL.findTitle(J.title)) J.title = ""; J.ack = false; schedule(); if (J.titleManual) setTimeout(() => document.getElementById("ct-j_titleMan").focus(), 60); });
   document.getElementById("ct-j_titleMan").addEventListener("input", (e) => { J.title = clean(e.target.value); J.titleTouched = true; J.ack = false; schedule(); });
   for (const k of ["location", "recruiter", "empStatus", "payPlan", "erp", "rehire", "rehireForm", "si", "siEntry", "title"]) {
@@ -15595,7 +15860,7 @@ window.HC_CORE = (function () {
   }
 
   /* ---------- the Upper Egypt ManPower layout: one sheet per branch, resigned rows painted red at the bottom, in the order they left ---------- */
-  const UE_F = { id: ["id"], code: ["code"], name: ["name", "name en", "name (en)", "name(en)"], nameAr: ["الاسم", "name ar", "name (ar)", "name(ar)"], title: ["title"], department: ["sector"], location: ["branch"], manager: ["direct manager"], phone: ["personal number"], nid: ["national id"], hireDate: ["hiring date"], email: ["e-mail", "email"] };
+  const UE_F = { id: ["id"], code: ["code"], name: ["name", "name en", "name (en)", "name(en)"], nameAr: ["الاسم", "name ar", "name (ar)", "name(ar)"], title: ["title"], department: ["sector"], location: ["branch"], manager: ["direct manager"], phone: ["personal number"], nid: ["national id"], hireDate: ["hiring date"], email: ["e-mail", "email", "notes", "note", "ملاحظات"] };
   function ueHdr(ws) {
     const XL = window.XLSX; if (!ws || !ws["!ref"]) return null;
     const rg = XL.utils.decode_range(ws["!ref"]), h = [];
@@ -15603,12 +15868,12 @@ window.HC_CORE = (function () {
     return h;
   }
   function ueSheets(wb) {
-    return wb.SheetNames.filter((n) => { const h = (ueHdr(wb.Sheets[n]) || []).map(key); return h.includes("national id") && h.includes("hiring date") && ["name", "name en", "name (en)", "name(en)"].some((x) => h.includes(x)) && h.includes("code"); });
+    return wb.SheetNames.filter((n) => { const h = (ueHdr(wb.Sheets[n]) || []).map(key); return h.includes("national id") && h.includes("hiring date") && ["name", "name en", "name (en)", "name(en)"].some((x) => h.includes(x)) && (h.includes("code") || (h[0] === "id" && !h[1])); });
   }
   function ueRed(c) {
     const st = c && c.s; if (!st || st.patternType !== "solid" || !st.fgColor || !st.fgColor.rgb) return false;
     const hx = String(st.fgColor.rgb).slice(-6), r = parseInt(hx.slice(0, 2), 16), g = parseInt(hx.slice(2, 4), 16), b = parseInt(hx.slice(4, 6), 16);
-    return r >= 200 && g <= 80 && b <= 80;
+    return r >= 150 && g <= 90 && b <= 90 && r - Math.max(g, b) >= 100;
   }
   function readUE(arrayBuffer) {
     const XL = window.XLSX;
@@ -15626,6 +15891,13 @@ window.HC_CORE = (function () {
       const hk = hdr.map(key); let nh = 0; hk.forEach((h, i) => { if (h) nh = i + 1; }); sd.nh = nh;
       sd.w = (ws["!cols"] || []).slice(0, nc).map((c) => (c && c.width ? Math.round(c.width * 100) / 100 : null));
       const col = {}; for (const k in UE_F) col[k] = hk.findIndex((h) => UE_F[k].includes(h));
+      if (col.code < 0 && hk[0] === "id" && !hk[1]) col.code = 1;   /* the code column left without a header */
+      const isRes = /resign|استقال|مستقيل|leaver|terminat/i.test(name);   /* a sheet that holds only the resigned employees */
+      const brNames = [...uesh].filter((n) => !/resign|استقال|مستقيل|leaver|terminat/i.test(n));
+      const brOf = (loc) => { const raw = String(loc || "").split(/\s[-–]\s|\//)[0], kk = raw.toLowerCase().replace(/[^a-z\u0600-\u06ff]/g, ""); if (!kk) return "";
+        const lv = (a, b) => { const m = a.length, n = b.length; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; };
+        let best = "", bd = 99; for (const n of brNames) { const nk = n.toLowerCase().replace(/[^a-z\u0600-\u06ff]/g, ""); const d = nk === kk ? 0 : lv(nk, kk); if (d < bd) { bd = d; best = n; } }
+        return bd <= Math.max(1, Math.floor(kk.length / 5)) ? best : ""; };
       const bc = {}; let firstRed = 0, lastAct = 0;
       for (let R = 1; R <= rg.e.r; R++) {
         const cells = [], cs = [];
@@ -15637,22 +15909,24 @@ window.HC_CORE = (function () {
         }
         if (!cells.some(Boolean)) continue;
         let reds = 0, styled = 0; for (let C = 0; C < Math.max(nh, 1); C++) { const x = cs[C]; if (x && x.s && x.s.patternType && x.s.patternType !== "none") styled++; if (ueRed(x)) reds++; }
-        const red = reds >= 3 && reds * 2 >= Math.max(styled, nh);
+        const red = isRes || (reds >= 3 && reds * 2 >= Math.max(styled, nh));
         const v = (k) => (col[k] >= 0 && cells[col[k]] ? cells[col[k]][0] : null);
         const person = clean(v("code")) || clean(v("name")) || clean(v("nameAr"));
         if (red) { if (!firstRed) firstRed = R; } else if (!firstRed) lastAct = R;
-        if (!person || (window.HRB && !window.HRB.mine(name))) { sd.stat.push({ r: R, red, c: cells }); continue; }
-        const codeS = clean(v("code"));
+        if (!person || (window.HRB && !window.HRB.mine(isRes ? (brOf(v("location")) || name) : name))) { sd.stat.push({ r: R, red, c: cells }); continue; }
+        let codeS = clean(v("code"));
+        if (!codeS && isRes && /^\d{4,}$/.test(clean(v("id")))) codeS = clean(v("id"));   /* resignations sheet: the code is in the ID column */
+        const br = isRes ? (brOf(v("location")) || String(v("location") || "").split(/\s[-–]\s|\//)[0].trim() || name) : name;
         const hv = v("hireDate"), hire = typeof hv === "number" ? serialToISO(hv) : anyToISO(hv);
         const e = {
           id: uid(), row: R + 1,
           code: codeS === "" ? null : (window.HRB && /^\d{10,}$/.test(codeS) ? (/^0/.test(codeS.slice(-5)) ? codeS.slice(-5) : +codeS.slice(-5)) : (/^[1-9]\d*$/.test(codeS) && codeS.length <= 15 ? +codeS : codeS)),
           name: clean(v("name")) || clean(v("nameAr")), nameAr: clean(v("nameAr")), title: clean(v("title")), titleRaw: v("title") == null ? "" : String(v("title")),
-          hireDate: hire, region: (window.HRB && window.HRB.region) || "Upper Egypt", department: window.HRB ? window.HRB.dept(clean(v("department"))) : clean(v("department")), branch: name, location: clean(v("location")),
+          hireDate: hire, region: (window.HRB && window.HRB.region) || "Upper Egypt", department: window.HRB ? window.HRB.dept(clean(v("department"))) : clean(v("department")), branch: br, location: clean(v("location")),
           manager: clean(v("manager")), nid: digits(v("nid")), phone: digits(v("phone")), email: clean(v("email")),
           status: red ? "Terminated" : "Active", termDate: red && window.HRB ? window.HRB.leaveDate(v("email")) : "", reason: "", reasonRaw: "", details: "", lastRenewal: ""
         };
-        e.ue = { sheet: name, row: R, red, b0: name, raw: cells, o: {} };
+        e.ue = { sheet: name, row: R, red, b0: br, raw: cells, o: {} };
         for (const k in UE_F) if (k !== "id") e.ue.o[k] = e[k] == null ? "" : e[k];
         if (window.HRB && clean(v("department")) && e.department !== clean(v("department"))) e.ue.o.department = "__raw:" + clean(v("department"));   /* Business written back as Operation on export */
         if (hv != null && hv !== "" && !hire) review.badDate.push({ sheet: name, row: R + 1, name: e.name, v: String(hv) });
@@ -20273,7 +20547,7 @@ html[data-ui="en"] .pv-body,html[data-ui="en"] .paperscale,html[data-ui="en"] .s
   ];
   /* the ribbon shows the pages in four labelled groups */
   const SECS=[["عام",["home","profile","perf","team","display","tabs","keys"]],["تبويبات النظام",["rec","ct","jl","hc","letters"]],["مشتركة",["mail","notif","sheets"]],["النظام",["security","data"]]];
-  const TABS=[{k:"rec",l:"Recruitment"},{k:"ct",l:"Contract and Renewal"},{k:"jl",l:"Joiner and Leaver"},{k:"hc",l:"Headcount"},{k:"letter",l:"HR Letter و Payslip"}];
+  const TABS=[{k:"ct",l:"Contract and Renewal"},{k:"jl",l:"Joiner and Leaver"},{k:"hc",l:"Headcount"},{k:"letter",l:"HR Letter و Payslip"},{k:"rec",l:"Recruitment"}];
   const START=[["first","أول تبويب في الشريط"],["last","آخر تبويب كنت تعمل عليه"]].concat(TABS.map(t=>[t.k,t.l]),[["slip","Payslip (كشف المرتب)"]]);
   const L1=a=>[["last","آخر صفحة فتحتها"]].concat(a);
   const NOTIF=[
@@ -20504,7 +20778,7 @@ html[data-ui="en"] .pv-body,html[data-ui="en"] .paperscale,html[data-ui="en"] .s
     d.style.zoom=z===100?"":String(z/100);if(ST.get("general.theme","light")==="dark")d.setAttribute("data-theme","dark");else d.removeAttribute("data-theme");d.style.setProperty("--u-logo",(+ST.get("general.logoSize",40)||40)+"px");d.classList.toggle("hr-nomotion",ST.off("general.motion"));
     setTimeout(()=>window.dispatchEvent(new Event("resize")),40);
   }
-  function orderedTabs(){const o=ST.get("tabs.order",[])||[];return o.filter(k=>TABS.some(t=>t.k===k)).concat(TABS.map(t=>t.k).filter(k=>!o.includes(k)))}
+  function orderedTabs(){const o=ST.get("tabs.order",[])||[];const r=o.filter(k=>TABS.some(t=>t.k===k)).concat(TABS.map(t=>t.k).filter(k=>!o.includes(k)));return r.filter(k=>k!=="rec").concat("rec")}   /* Recruitment always last */
   function applyTabs(){
     const nav=document.querySelector(".dock");if(!nav)return;
     const hid=ST.get("tabs.hidden",[])||[],ind=$("dockInd"),ks=orderedTabs();
@@ -29601,6 +29875,158 @@ window.HC_WS = (function () {
 
   setTimeout(paint, 1500);
   return { multi, syncOn, exportAll, adding, startAdd, beforeCommit, afterCommit, cancelAdd, switchTo, owns, paint, label, sum, list: () => ld().list.slice() };
+})();
+</script><style id="hrConnCss">/* ===== v93: blue top bar, tabs joined to the page (design 3) ===== */
+html.ux.cn-on{--cn-bg:#123F8F;--cn-page:#E6EEFB}
+html.ux.cn-on[data-theme=dark]{--cn-bg:#17325E;--cn-page:#111b2b}
+html.ux.cn-on .ux-brand .hdr-logo{display:none!important}
+.cn-logo{font:800 26px/1 HRInter,Inter,system-ui,sans-serif;letter-spacing:-.8px;direction:ltr;color:#fff;white-space:nowrap}
+.cn-logo i{font-style:normal;color:#F59E0B}
+html.hrm .cn-logo{font-size:21px}
+html.ux.cn-on:not(.hrm) .ux-top{background:var(--cn-bg)!important;background-image:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1.2px)!important;background-size:20px 20px!important;box-shadow:none!important;border:0!important}
+html.ux.cn-on:not(.hrm) .ux-top::before,html.ux.cn-on:not(.hrm) .ux-top::after{display:none!important}
+html.ux.cn-on:not(.hrm) .ux-in{height:68px!important;padding-top:0!important}
+/* search: white, with the "All" scope at its start */
+html.ux.cn-on:not(.hrm) .ux-search{flex:0 1 640px!important;height:44px!important;background:#fff!important;border:0!important;border-radius:12px!important;color:#5D6E8E!important;box-shadow:0 6px 20px rgba(6,24,60,.3)!important;padding:0 12px 0 0!important;padding-inline:0 12px!important;overflow:hidden;gap:10px!important}
+html.ux.cn-on:not(.hrm) .ux-search:hover{box-shadow:0 0 0 4px rgba(255,255,255,.18),0 6px 20px rgba(6,24,60,.3)!important}
+html.ux.cn-on:not(.hrm) .ux-search svg{color:#1E5BC6!important}
+html.ux.cn-on:not(.hrm) .ux-search kbd{background:#EEF2F8!important;border:0!important;color:#4A5B7A!important}
+.cn-scope{display:none}
+html.ux.cn-on:not(.hrm) .ux-search .cn-scope{display:flex;flex:none!important;align-items:center;align-self:stretch;padding:0 16px;background:#EEF3FC;color:#123F8F;font-weight:800;font-size:13.5px;border-inline-end:1px solid #DCE4F0}
+/* tools */
+html.ux.cn-on:not(.hrm) .ux-icons>button:not([hidden]),html.ux.cn-on:not(.hrm) .ux-icons .bk-btn,html.ux.cn-on:not(.hrm) .ux-icons .set-btn,html.ux.cn-on:not(.hrm) .ux-icons .ep-btn-h,html.ux.cn-on:not(.hrm) .ux-icons .notif-btn{color:#DCE7FB!important;border-radius:12px!important}
+html.ux.cn-on:not(.hrm) .ux-icons>button:hover{background:rgba(255,255,255,.12)!important;border-color:transparent!important;color:#fff!important}
+html.ux.cn-on:not(.hrm) .notif-badge,html.ux.cn-on:not(.hrm) .bk-dot{border-color:var(--cn-bg)!important}
+html.ux.cn-on:not(.hrm) .ux-me{border-inline-start:0!important;padding-inline-start:4px!important}
+html.ux.cn-on:not(.hrm) .ux-me .ux-mt{display:none!important}
+html.ux.cn-on:not(.hrm) .ux-av{width:38px!important;height:38px!important;background:#fff!important;color:#123F8F!important;box-shadow:0 0 0 3px rgba(255,255,255,.25)!important}
+html.ux.cn-on:not(.hrm) .ux-me:hover .ux-av{box-shadow:0 0 0 4px rgba(255,255,255,.4)!important}
+/* tabs row: each section is a tab; the open one takes the page colour so it joins the page */
+html.ux.cn-on:not(.hrm) .ux-row2{background:transparent!important;border-top:0!important}
+html.ux.cn-on:not(.hrm) .ux-r2in{height:54px!important;align-items:flex-end!important}
+html.ux.cn-on:not(.hrm) .ux-nav{align-self:stretch;align-items:flex-end}
+html.ux.cn-on:not(.hrm) .ux-nav .dock{align-items:flex-end!important;gap:4px!important}
+html.ux.cn-on:not(.hrm) .ux-bar,html.ux.cn-on:not(.hrm) .ux-hov,html.ux.cn-on:not(.hrm) .ux-item::before,html.ux.cn-on:not(.hrm) .ux-item::after{display:none!important}
+html.ux.cn-on:not(.hrm) .ux-item{height:46px;align-items:center!important;border-radius:12px 12px 0 0;transition:background .15s ease}
+html.ux.cn-on:not(.hrm) .ux-item:hover{background:rgba(255,255,255,.08)!important}
+html.ux.cn-on:not(.hrm) .ux-item.on{background:var(--cn-page)!important}
+html.ux.cn-on:not(.hrm) .ux-item.on::after{display:block!important;content:"";position:absolute;bottom:-2px;inset-inline:0;height:3px;background:var(--cn-page);border-radius:0;opacity:1}
+html.ux.cn-on:not(.hrm) .ux-item>.tab{height:46px;padding-inline:16px 4px!important;font-size:14.5px!important;color:#C9D8F5!important}
+html.ux.cn-on:not(.hrm) .ux-item>.tab svg{width:18px;height:18px}
+html.ux.cn-on:not(.hrm) .ux-item:hover>.tab{color:#fff!important}
+html.ux.cn-on:not(.hrm) .ux-item.on>.tab{color:#123F8F!important}
+html.ux.cn-on:not(.hrm) .ux-chev{height:46px;padding-inline:4px 14px!important;color:#9FB6E0!important}
+html.ux.cn-on:not(.hrm) .ux-item:hover .ux-chev{color:#fff!important}
+html.ux.cn-on:not(.hrm) .ux-item.on .ux-chev{color:#123F8F!important}
+html.ux.cn-on:not(.hrm) .ux-crumb{display:none!important}
+/* month + language beside the tabs */
+.cn-ctx{display:none}
+html.ux.cn-on:not(.hrm) .cn-ctx{display:flex;align-items:center;gap:8px;align-self:center;margin-inline-start:auto;padding-bottom:4px}
+html.ux.cn-on:not(.hrm) .cn-ctx .hdr-month{display:flex;align-items:center;gap:2px;height:36px;margin:0!important;border-radius:10px!important;padding:0 6px 0 8px!important;background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:none!important;color:#fff!important;animation:none!important}
+html.ux.cn-on:not(.hrm) .cn-ctx .hdr-month svg{color:#fff!important}
+html.ux.cn-on:not(.hrm) .cn-ctx .hdr-month select{background:transparent!important;border:0!important;color:#fff!important;font-weight:700;font-size:13.5px;height:34px;box-shadow:none!important}
+html.ux.cn-on:not(.hrm) .cn-ctx .hdr-month select option{color:#0F172A;background:#fff}
+html.ux.cn-on:not(.hrm) .cn-ctx #i18nBtn{all:unset;display:inline-flex!important;align-items:center;justify-content:center;cursor:pointer;height:36px;min-width:42px;padding:0 10px;box-sizing:border-box;border-radius:10px;font:700 13px/1 HRInter,Inter,system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22)}
+html.ux.cn-on:not(.hrm) .cn-ctx #i18nBtn:hover,html.ux.cn-on:not(.hrm) .cn-ctx .hdr-month:hover{background:rgba(255,255,255,.2)!important}
+html.ux.cn-on:not(.hrm) .cn-ctx #i18nBtn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* page menu under the tab: one list, an icon for each page */
+html.ux.cn-on:not(.hrm) .ux-dd{top:calc(100% + 2px)!important;width:440px!important;border-radius:16px!important;border-start-start-radius:0!important;border:1px solid #DCE4F0!important;border-top:0!important;box-shadow:0 24px 60px rgba(15,30,58,.2)!important;padding:8px!important}
+html.ux.cn-on:not(.hrm) .ux-ddh{display:none!important}
+html.ux.cn-on:not(.hrm) .ux-ddl{grid-template-columns:1fr!important;gap:2px!important}
+html.ux.cn-on:not(.hrm) .ux-ddl button{display:flex!important;align-items:center;gap:12px;padding:8px 10px!important;border-radius:12px!important}
+html.ux.cn-on:not(.hrm) .ux-ddl button:hover,html.ux.cn-on:not(.hrm) .ux-ddl button:focus-visible{background:#EEF3FC!important;transform:none!important;outline:0}
+.cn-ic{width:38px;height:38px;border-radius:11px;background:#E6EEFD;color:#1E5BC6;display:grid;place-items:center;flex:none;transition:background .15s,color .15s}
+html.ux .ux-ddl button:hover .cn-ic{background:#1E5BC6;color:#fff}
+.cn-tx{flex:1;min-width:0}
+html.ux.cn-on:not(.hrm) .ux-ddl b{font-size:14.5px!important;color:#0F1E3A!important}html.ux.cn-on:not(.hrm) .ux-ddl small{font-size:12.5px!important;color:#5D6E8E!important}
+.cn-foot{display:none}
+html.ux.cn-on:not(.hrm) .cn-foot{display:flex;gap:8px;align-items:center;border-top:1px solid #EEF2F8;margin-top:6px;padding:10px 12px 4px;font-size:12.5px;color:#5D6E8E}
+.cn-foot svg{color:#F59E0B;flex:none}.cn-foot b{color:#1E5BC6}
+@media (max-width:1280px){html.ux.cn-on:not(.hrm) .ux-item>.tab{padding-inline:12px 2px!important;font-size:13.5px!important}html.ux.cn-on:not(.hrm) .ux-chev{padding-inline:2px 10px!important}}
+@media (max-width:1100px){html.ux.cn-on:not(.hrm) .ux-item>.tab svg{display:none}}
+/* night mode */
+html.ux.cn-on[data-theme=dark]:not(.hrm) .ux-item.on>.tab,html.ux.cn-on[data-theme=dark]:not(.hrm) .ux-item.on .ux-chev{color:#7DB3FF!important}
+html.ux.cn-on[data-theme=dark]:not(.hrm) .ux-search{background:#1d2d47!important;color:#c9d6ea!important}
+html.ux.cn-on[data-theme=dark]:not(.hrm) .ux-search .cn-scope{background:#24375a;color:#c9d6ea;border-color:#2a3d5e}
+html.ux.cn-on[data-theme=dark]:not(.hrm) .ux-search kbd{background:#24375a!important;color:#c9d6ea!important}
+html.ux.cn-on[data-theme=dark]:not(.hrm) .ux-av{color:#0E1C33!important}
+html.ux.cn-on[data-theme=dark]:not(.hrm) .ux-dd{background:#1e2b3e!important;border-color:#2a3d5e!important}
+html.ux.cn-on[data-theme=dark]:not(.hrm) .ux-ddl button:hover{background:#24375a!important}
+html.ux.cn-on[data-theme=dark] .cn-ic{background:#24375a;color:#7DB3FF}
+html.ux.cn-on[data-theme=dark]:not(.hrm) .ux-ddl b{color:#e6edf7!important}html.ux.cn-on[data-theme=dark]:not(.hrm) .ux-ddl small,html.ux.cn-on[data-theme=dark] .cn-foot{color:#91a6c4!important}
+html.ux.cn-on[data-theme=dark] .cn-foot{border-color:#2a3d5e}
+@media (prefers-reduced-motion:reduce){html.ux.cn-on .ux-item,.cn-ic{transition:none!important}}
+</style><script id="hrConn">/* v93: blue top bar with tabs joined to the page (design 3) — text logo, "All" scope in search, month + language on the tabs row, a page menu with icons under each tab, Recruitment last */
+(function(){
+  const $=id=>document.getElementById(id);
+  const en=()=>document.documentElement.getAttribute("data-ui")==="en";
+  const sv=(p,n)=>`<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const IC={
+    user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    chart:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+    plus:'<circle cx="9" cy="7" r="4"/><path d="M3 21a6 6 0 0 1 12 0M19 8v6M22 11h-6"/>',
+    out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    warn:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+    money:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+    send:'<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+    link:'<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+    lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    swap:'<path d="M17 3l4 4-4 4M21 7H9M7 21l-4-4 4-4M3 17h12"/>',
+    x:'<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>',
+    file:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    funnel:'<path d="M3 4h18l-7 9v6l-4 2v-8z"/>',
+    dot:'<circle cx="12" cy="12" r="3"/>'
+  };
+  function pick(t){t=(t||"").toLowerCase();
+    if(/مقابل|موعد|مواعيد/.test(t))return"cal";if(/pipeline/.test(t))return"funnel";if(0)return"cal";if(/مرشح|candidate/.test(t))return"user";
+    if(/تقرير|dashboard|تحليل|exit|report/.test(t))return"chart";if(/joiner|تعيين|manpower/.test(t))return"plus";
+    if(/leaver|استقال|clearance|إخلاء/.test(t))return"out";if(/cancel|إلغاء/.test(t))return"x";if(/transfer|نقل/.test(t))return"swap";
+    if(/penalty|جزاء|إنذار|انقطاع/.test(t))return"warn";if(/مرتب|payslip/.test(t))return"money";if(/إرسال/.test(t))return"send";
+    if(/ربط|خطة/.test(t))return"link";if(/مقفل/.test(t))return"lock";if(/ملفات|mf/.test(t))return"file";
+    if(/letter|خطاب|اختبار/.test(t))return"mail";if(/عقد|ملحق|عرض/.test(t))return"doc";return"dot"}
+  function menus(top){
+    top.querySelectorAll(".ux-dd").forEach(dd=>{
+      dd.querySelectorAll(".ux-ddl [data-go]").forEach(b=>{
+        if(b.querySelector(".cn-ic"))return;const l=((b.querySelector("b")||b).textContent||"");
+        const tx=document.createElement("span");tx.className="cn-tx";while(b.firstChild)tx.appendChild(b.firstChild);
+        const ic=document.createElement("span");ic.className="cn-ic";ic.innerHTML=sv(IC[pick(l)],18);b.append(ic,tx);
+      });
+      let f=dd.querySelector(".cn-foot");if(!f){f=document.createElement("div");f.className="cn-foot";dd.appendChild(f)}
+      f.innerHTML=sv(IC.star,14)+(en()?'<span>Press <b dir="ltr">Ctrl K</b> to reach any page from anywhere</span>':'<span>اضغط <b dir="ltr">Ctrl K</b> واكتب اسم الصفحة للوصول إليها من أي مكان</span>');
+    });
+    const sc=top.querySelector(".cn-scope");if(sc)sc.textContent=en()?"All":"الكل";
+  }
+  /* month + language sit on the tabs row on the laptop; the phone layout moves them itself */
+  function ctx(){
+    const top=$("uxTop"),box=top&&top.querySelector(".cn-ctx");if(!box)return;
+    if(document.documentElement.classList.contains("hrm"))return;
+    const m=top.querySelector(".hdr-month"),l=$("i18nBtn");
+    if(m&&m.parentNode!==box)box.appendChild(m);if(l&&l.parentNode!==box)box.appendChild(l);
+  }
+  function hrmFix(){const b=$("hrmBar");if(!b)return;const r=b.querySelector('[data-k="rec"]');if(r&&r!==b.lastElementChild)b.appendChild(r)}
+  function build(){
+    const top=$("uxTop");if(!top)return false;
+    if(!top.querySelector(".ux-item"))return false;
+    if(!top.dataset.cn){top.dataset.cn="1";
+      const br=top.querySelector(".ux-brand");
+      if(br&&!br.querySelector(".cn-logo")){const s=document.createElement("span");s.className="cn-logo";s.setAttribute("role","img");s.setAttribute("aria-label","HR Assistant");s.innerHTML='HRassistant<i>.</i>';br.appendChild(s)}
+      const rec=top.querySelector('.ux-item[data-k="rec"]'),let_=top.querySelector('.ux-item[data-k="letter"]');
+      if(rec&&let_&&let_.parentNode===rec.parentNode)let_.after(rec);
+      const se=$("uxSearch");if(se&&!se.querySelector(".cn-scope")){const sc=document.createElement("span");sc.className="cn-scope";sc.textContent=en()?"All":"الكل";se.insertBefore(sc,se.firstChild)}
+      const r2=top.querySelector(".ux-r2in");if(r2&&!r2.querySelector(".cn-ctx")){const c=document.createElement("div");c.className="cn-ctx";r2.appendChild(c)}
+      document.documentElement.classList.add("cn-on");
+      setTimeout(()=>window.dispatchEvent(new Event("resize")),80);
+    }
+    menus(top);ctx();
+    return true;
+  }
+  let n=0;const t=setInterval(()=>{build();hrmFix();if(++n>120)clearInterval(t)},250);
+  new MutationObserver(()=>setTimeout(()=>{const top=$("uxTop");if(top&&top.dataset.cn)menus(top)},60)).observe(document.documentElement,{attributes:true,attributeFilter:["data-ui"]});
+  window.addEventListener("resize",()=>{clearTimeout(ctx._t);ctx._t=setTimeout(ctx,700)});
 })();
 </script></body>
 </html>
