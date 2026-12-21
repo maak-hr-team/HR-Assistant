@@ -20,7 +20,7 @@
    when a newer version is uploaded, a notice offers «تحديث الآن». Data stays in this browser as before. */
 (function () {
   "use strict";
-  window.HR_BUILD = "93.76f52c";
+  window.HR_BUILD = "93.24ca66";
   if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
   let want = false;
   function banner(w) {
@@ -3782,7 +3782,7 @@ html.hr-keygate body>*:not(#hrKeyGate){visibility:hidden!important}
 #hrKeyGate .kg-brand span{font-size:14px;line-height:1.5;color:rgba(255,255,255,.6);text-align:left;border-left:1px solid rgba(255,255,255,.25);padding-left:22px}
 @media (prefers-reduced-motion:reduce){#hrKeyGate *{transition:none!important}}
 </style>
-<style id="ctMgrCss">.ct-mgr{position:relative}.ct-mgrl{position:absolute;inset-inline:0;top:calc(100% - 18px);z-index:40;background:#fff;border:1px solid #DCE4F0;border-radius:12px;box-shadow:0 18px 40px rgba(15,30,58,.16);padding:6px;max-height:340px;overflow:auto}.ct-mgri{display:grid;gap:1px;padding:8px 10px;border-radius:9px;cursor:pointer;text-align:start}.ct-mgri b{font-size:14px;color:#0F1E3A}.ct-mgri span{font-size:13px;color:#334155}.ct-mgri small{font-size:12px;color:#5D6E8E}.ct-mgri:hover,.ct-mgri.on{background:#EEF3FC}.ct-mgre{padding:10px;font-size:13px;color:#5D6E8E}html[data-theme=dark] .ct-mgrl{background:#1e2b3e;border-color:#2a3d5e}html[data-theme=dark] .ct-mgri b{color:#e6edf7}html[data-theme=dark] .ct-mgri span,html[data-theme=dark] .ct-mgri small,html[data-theme=dark] .ct-mgre{color:#91a6c4}html[data-theme=dark] .ct-mgri:hover,html[data-theme=dark] .ct-mgri.on{background:#24375a}</style></head>
+<style id="ctMgrCss">.ct-mgr{position:relative}.ct-mgrl{position:absolute;inset-inline:0;top:calc(100% - 18px);z-index:40;background:#fff;border:1px solid #DCE4F0;border-radius:12px;box-shadow:0 18px 40px rgba(15,30,58,.16);padding:6px;max-height:340px;overflow:auto}.ct-mgri{display:grid;gap:1px;padding:8px 10px;border-radius:9px;cursor:pointer;text-align:start}.ct-mgri b{font-size:14px;color:#0F1E3A}.ct-mgri span{font-size:13px;color:#334155}.ct-mgri small{font-size:12px;color:#5D6E8E}.ct-mgri:hover,.ct-mgri.on{background:#EEF3FC}.ct-mgre{padding:10px;font-size:13px;color:#5D6E8E}html[data-theme=dark] .ct-mgrl{background:#1e2b3e;border-color:#2a3d5e}html[data-theme=dark] .ct-mgri b{color:#e6edf7}html[data-theme=dark] .ct-mgri span,html[data-theme=dark] .ct-mgri small,html[data-theme=dark] .ct-mgre{color:#91a6c4}html[data-theme=dark] .ct-mgri:hover,html[data-theme=dark] .ct-mgri.on{background:#24375a}</style><style id="fhDelCss">.fc-del{grid-column:1/-1;margin-top:8px;padding:10px 12px;border-radius:12px;background:#FEF2F2;border:1px solid #FCA5A5;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fc-del p{flex:1 1 100%;margin:0;font-size:13px;line-height:1.7;color:#7F1D1D}.fb.danger{background:#DC2626!important;color:#fff!important;border-color:#DC2626!important;font-weight:700}.fb.danger:hover{background:#B91C1C!important;border-color:#B91C1C!important}.fb.danger:focus-visible{outline:2px solid #DC2626;outline-offset:2px}.fc-del .fb.danger{background:#DC2626;color:#fff;border-color:#DC2626}.fc-del .fb.danger:hover{background:#B91C1C}.fc-sheets{display:grid;gap:6px;margin-top:8px}.fc-sh{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid #E2E8F0;border-radius:10px}.fc-sh b{font-size:13px}.fc-sh small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#64748B;font-size:12px}.fb.sm{padding:3px 10px;min-height:0;font-size:12px}html[data-theme=dark] .fc-del{background:#3B1219;border-color:#7F1D1D}html[data-theme=dark] .fc-del p{color:#FECACA}html[data-theme=dark] .fc-sh{border-color:#2a3d5e}</style></head>
 <body>
 <script id="hrKeyJs">/* v80: activation key (حركة المفتاح). Each person gets an activation code = <web-app id>.<KEY>.
    At every start the system asks the manager's Google Sheet (Apps Script web app) whether the key is active
@@ -4817,7 +4817,26 @@ html.hr-nomotion #hrFiles .fh{animation:none}
   }
 
   /* ---------- panel ---------- */
-  let pending = null, msg = null;
+  let pending = null, msg = null, askDel = null;
+  const DEL = {
+    hc: (id) => window.HC_WS && window.HC_WS.removeSheet ? window.HC_WS.removeSheet(id) : false,
+    master: () => { const B = window.JL_BRIDGE; return B && B.deleteRef ? (B.deleteRef("employees"), true) : false; },
+    hiring: () => { const B = window.JL_BRIDGE; return B && B.deleteRef ? (B.deleteRef("hiring"), true) : false; },
+    leavers: () => { const B = window.JL_BRIDGE; return B && B.deleteRef ? (B.deleteRef("leavers"), true) : false; },
+    pay: () => { const P = window.HR_PAYSLIP; return P && P.clear ? (P.clear(), true) : false; }
+  };
+  function delHTML(k) {
+    const F = FILES[k], i = F.info(); if (!i) return "";
+    const W = k === "hc" && window.HC_WS && window.HC_WS.multi() ? window.HC_WS.list() : null;
+    if (askDel && askDel.k === k) {
+      const nm = askDel.name || i.name || F.l;
+      return `<div class="fc-del" role="alert"><p>سيُحذف <b dir="auto">«${esc(nm)}»</b> من السيستم${k === "hc" ? "، ومعه بيانات الموظفين المرفوعة منه وما أُضيف عليها. تبقى إعدادات Headcount والخطط كما هي" : ""}. لا يمكن التراجع.</p>
+        <button type="button" class="fb danger" data-fh="delyes">نعم، احذف</button><button type="button" class="fb" data-fh="delno">إلغاء</button></div>`;
+    }
+    if (W) return `<div class="fc-sheets">${W.map((x) => `<span class="fc-sh"><b dir="auto">${esc(x.name)}</b><small dir="auto">${esc(x.file || "")}</small><button type="button" class="fb danger sm" data-fh="del" data-k="hc" data-id="${esc(x.id)}" data-name="${esc(x.name)}" aria-label="حذف شيت ${esc(x.name)}">حذف</button></span>`).join("")}</div>`;
+    if (k === "hc" && window.HC_WS && window.HC_WS.syncOn()) return "";
+    return `<button type="button" class="fb danger" data-fh="del" data-k="${k}">${svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>', 14)} حذف</button>`;
+  }
   /* what the system actually read from the Master Sheet: a column it could not read shows here at once */
   function masterReadHTML() {
     const B = window.JL_BRIDGE, M = (B && B.employees && B.employees()) || []; if (!M.length) return "";
@@ -4834,10 +4853,9 @@ html.hr-nomotion #hrFiles .fh{animation:none}
     return `<section class="fc${pending && pending.k === k ? " hit" : ""}" aria-label="${esc(F.l)}">
       <div class="fc-h"><span class="ic">${svg(F.ic, 19)}</span><span><b>${esc(F.l)}</b><small>${esc(F.sub)}</small></span></div>
       ${badge}
-      <div class="fc-meta">${i ? `<b dir="auto">${esc(i.name)}</b><br>${(i.n || 0).toLocaleString("en-US")} موظف${i.at ? " · " + esc(String(i.at).slice(0, 10)) : ""}` : "ارفعه ليعمل ما يعتمد عليه."}</div>
-      ${k === "master" && i ? masterReadHTML() : ""}
-      <div class="fc-use">يُستخدم في: ${esc(F.use)}</div>
-      <div class="fc-acts"><label class="fb pri">${svg(IC.up, 14)} ${i ? "تحديث" : "رفع"}<input type="file" accept=".xlsx,.xls,.xlsm,.csv" data-fhup="${k}" hidden></label>${extra}${F.mf ? "" : `<button type="button" class="fb" data-fh="check" data-k="${k}">${svg(IC.check, 14)} فحص الأعمدة</button>`}</div>
+      <div class="fc-meta">${i ? `<b dir="auto">${esc(i.name)}</b><br>${(i.n || 0).toLocaleString("en-US")} موظف${i.at ? " · " + esc(String(i.at).slice(0, 10)) : ""}` : ""}</div>
+      <div class="fc-acts"><label class="fb pri">${svg(IC.up, 14)} ${i ? "تحديث" : "رفع"}<input type="file" accept=".xlsx,.xls,.xlsm,.csv" data-fhup="${k}" hidden></label>${extra}${F.mf ? "" : `<button type="button" class="fb" data-fh="check" data-k="${k}">${svg(IC.check, 14)} فحص الأعمدة</button>`}${askDel && askDel.k === k || (k === "hc" && window.HC_WS && window.HC_WS.multi()) ? "" : delHTML(k)}</div>
+      ${askDel && askDel.k === k || (k === "hc" && window.HC_WS && window.HC_WS.multi()) ? delHTML(k) : ""}
     </section>`;
   }
   function draw() {
@@ -4878,13 +4896,23 @@ html.hr-nomotion #hrFiles .fh{animation:none}
       setTimeout(wait, 300); };
     setTimeout(wait, 300);
   }
-  function open() { root.hidden = false; pending = null; msg = null; draw(); setTimeout(() => { const x = root.querySelector(".fh-x"); if (x) x.focus(); }, 30); }
+  function open() { root.hidden = false; pending = null; msg = null; askDel = null; draw(); setTimeout(() => { const x = root.querySelector(".fh-x"); if (x) x.focus(); }, 30); }
   function close() { root.hidden = true; pending = null; msg = null; const b = $("filesBtn"); if (b) b.focus(); }
   root.addEventListener("click", (e) => {
     if (e.target === root) return close();
     const b = e.target.closest("[data-fh]"); if (!b) return; const a = b.dataset.fh;
     if (a === "close") return close();
     if (a === "cancel") { pending = null; draw(); return; }
+    if (a === "del") { askDel = { k: b.dataset.k, id: b.dataset.id || "", name: b.dataset.name || "" }; msg = null; draw(); const y = root.querySelector('[data-fh="delyes"]'); if (y) y.focus(); return; }
+    if (a === "delno") { askDel = null; draw(); return; }
+    if (a === "delyes" && askDel) {
+      const d = askDel, F = FILES[d.k], nm = d.name || ((F.info() || {}).name) || F.l; askDel = null;
+      Promise.resolve(DEL[d.k] ? DEL[d.k](d.id) : false).then((ok) => {
+        msg = ok ? ["ok", "حُذف «" + nm + "»."] : ["bad", "تعذّر الحذف الآن. افتح الصفحة الخاصة بالملف مرة ثم حاول."];
+        setTimeout(() => { draw(); badge(); }, 400);
+      });
+      return;
+    }
     if (a === "go" && pending) return upload(b.dataset.k, pending.f);
     if (a === "sheets") { close(); if (window.HR_SETTINGS) window.HR_SETTINGS.open("sheets"); return; }
     if (a === "hcadd") { close(); if (window.HC_WS) window.HC_WS.startAdd(); return; }
@@ -6224,9 +6252,9 @@ window.HR_PEN_REG = [
         <div class="step-h"><span class="step-n">1</span><h2 id="ct-s1">البطاقة</h2><span class="hint">وجه البطاقة، وظهرها إن أردت</span></div>
         <div class="drop" id="ct-drop" tabindex="0" role="button" aria-label="اختر صورة البطاقة">
           <strong>اسحب صورة البطاقة إلى هنا أو اضغط للاختيار</strong>
-          صورة أو ملف PDF مسوح ضوئيًا، ويمكنك أيضًا لصق الصورة (Ctrl+V)
+          ويمكنك أيضًا لصق الصورة (Ctrl+V)
         </div>
-        <input type="file" id="ct-file" accept="image/*,application/pdf,.pdf" multiple hidden>
+        <input type="file" id="ct-file" accept="image/*" multiple hidden>
         <div class="thumbs" id="ct-thumbs"></div>
         <div class="actions">
           <button class="btn" id="ct-readBtn" type="button" disabled>اقرأ البيانات من البطاقة</button>
@@ -7433,6 +7461,7 @@ function pick(r){current=r;try{if(window.HR_ACT)window.HR_ACT.log("pay","عرض 
 
 /* ---------- the employee profile reads the payroll sheet through this ---------- */
 window.HR_PAYSLIP={
+  clear:()=>{const b=document.getElementById("clearFile");if(b)b.click()},
   ready:()=>!!(DATA&&DATA.length),
   meta:()=>({file:RAW&&RAW.fileName||"",at:RAW&&RAW.at||"",count:DATA?DATA.length:0,period:period()}),
   load:f=>loadFile(f),
@@ -13005,6 +13034,7 @@ initCaps();
     leaversRef: () => S.leaversRef,
     employeesMeta: () => S.employeesMeta,
     uploadRef: (kind, file) => uploadRef(kind, file),
+    deleteRef: (kind) => deleteRef(kind),
     joiners: () => S.joiners.concat(S.joinersClosed || []),
     leavers: () => S.leavers.concat(S.leaversClosed || []),
     transfers: () => (S.transfers || []).concat(S.transfersClosed || []),
@@ -13604,20 +13634,22 @@ const CardOCR = (() => {
   }
 
   // try the four orientations and keep the one where Arabic reads best
-  async function orient(img, step) {
+  async function orient(img, step, degs) {
     let best = null;
-    for (const deg of [0, 90, 270, 180]) {
+    for (const deg of (degs || [0, 180, 90, 270])) {
       const r = rotate(img, deg);
       const boxes = (await detect(r, 736)).sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1])).slice(0, 8);
       let sc = 0;
       for (const b of boxes) {
         const { t, c } = await recognize(r, b); sc += (t.match(AR) || []).length * c;
         const d = toWestern(t).replace(/\D/g, ""); for (let i = 0; i + 14 <= d.length; i++) if (nidInfo(d.slice(i, i + 14))?.ok) { sc += 1000; break; }   // a valid ID number reads only the right way up
+        if (sc >= 1000) break;
       }
       step && step();
       if (!best || sc > best.sc) best = { sc, deg, r };
+      if (sc >= 1000) break;   // found the right way up: the other turns are not needed
     }
-    return best.r;
+    return { r: best.r, nid: best.sc >= 1000 };
   }
 
   // read all text lines of one card photo
@@ -13625,8 +13657,12 @@ const CardOCR = (() => {
     await init();
     let done = 0; const total = 4 + 5 + 2, step = () => onProgress && onProgress(++done / total);
     let img = await loadCanvas(file);
-    try { const a0 = await lineAngle(img); if (a0) img = rotateAny(img, a0); } catch (e) { /* optional */ }
-    let rgb = await orient(img, step);
+    let o = await orient(img, step, [0]);   // most photos are upright: one look settles it
+    if (!o.nid) {
+      try { const a0 = await lineAngle(img); if (a0) img = rotateAny(img, a0); } catch (e) { /* optional */ }
+      o = await orient(img, step);
+    }
+    let rgb = o.r;
     try { const a = await skewAngle(rgb); if (a) rgb = rotateAny(rgb, a); } catch (e) { /* straightening is optional */ }
     const gray = autocontrastGray(rgb);
     const cands = [];
@@ -13732,7 +13768,14 @@ const isFrontPhoto = (L) => L.some((l) => /تحقيق|الشخص|بطاقة/.tes
   (!L.some((l) => /سارية|متزوج|اعزب|مسلم|مسيحي|ذكر|انثى/.test(l.t)) && !!findNIDIn(L) && L.filter((l) => (l.t.match(/[ء-ي]/g) || []).length >= 2 && l.c >= 0.6).length >= 3);   // the title line is sometimes lost on a tilted photo: a valid ID number plus name and address lines is a front
 const lineSure = (l) => l && (l.agree || 0) >= 2 && l.agree > (l.second || 0) && l.agree * 3 >= (l.nfull || 0) && l.c >= 0.85;   // the winning reading clearly leads the rival readings
 // the name must be certain: most of the independent readings give exactly the same text, rival readings are few, and the letters read with high confidence
-const nameSure = (l) => l && (l.agree || 0) >= 5 && l.agree * 2 > (l.nfull || 0) && (l.second || 0) * 3 <= l.agree && (l.c || 0) >= 0.95 && (l.m == null || l.m >= 0.85) && !/[0-9٠-٩A-Za-z]/.test(l.t);
+const nameSure = (l) => {
+  if (!l || (l.agree || 0) < 5 || (l.c || 0) < 0.95 || (l.m != null && l.m < 0.85) || /[0-9٠-٩A-Za-z]/.test(l.t)) return false;
+  const lk = (t) => String(t || "").replace(/[^\u0621-\u064A]/g, ""), W = lk(l.t);
+  const sub = (s, t) => { let j = 0; for (let i = 0; i < t.length && j < s.length; i++) if (t[i] === s[j]) j++; return j === s.length; };
+  let exact = 0, rivals = 0;
+  for (const a of (l.alts || [])) { const k = lk(a); if (!k) continue; if (k === W) { exact++; continue; } if (sub(k, W) || k.length < 0.75 * W.length) continue; rivals++; }
+  return exact >= 5 && exact >= 4 * rivals;
+};
 /* The ID number is accepted only when EVERY independent reading of the line gives the same 14 digits (a reading that lost
    digits may be a piece of it). A majority is not enough: a systematic misreading (2 read as 7) can win a vote. */
 function nidSure(l, dob) {
@@ -13752,20 +13795,6 @@ function nidSure(l, dob) {
   }
   return full >= 4 && full >= 3 * bad && (l.c || 0) >= 0.85;
 }
-// Arabic names recorded for this ID number anywhere in the system (official report, saved joiners, employee files, ManPower, Recruitment)
-function recordedNames(nid) {
-  const out = [], add = (src, v) => { v = clean(v || ""); if (v && /[\u0621-\u064A]/.test(v)) out.push({ src, name: v }); };
-  try { const B = window.JL_BRIDGE; if (B) {
-    for (const h of (B.hiring() || [])) if (String(h.nid) === nid) add("تقرير التعيينات (MF- Connect)", h.nameAr);
-    for (const j of (B.joiners() || [])) if (String(j.nid) === nid) add("Joiner and Leaver", j.nameAr);
-    for (const e of (B.employees() || [])) if (String(e.nid) === nid) add("ملف الموظفين", e.nameAr || e.name);
-  } } catch (e) {}
-  try { for (const e of ((window.HC_CORE && HC_CORE.state && HC_CORE.state.emps) || [])) if (String(e.nid) === nid) add("شيت المانباور", e.nameAr || e.name); } catch (e) {}
-  try { for (const e of (typeof employees !== "undefined" ? employees : [])) if (String(e.nid) === nid) add("شيت الموظفين", e.name); } catch (e) {}
-  try { const R = JSON.parse(localStorage.getItem("ps.rec.v1") || "[]"); for (const c of (Array.isArray(R) ? R : [])) if (c && String(c.nid || "") === nid) add("Recruitment", c.name); } catch (e) {}
-  return out;
-}
-const nameKey = (t) => String(t || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[^\u0621-\u064A]/g, "");
 function assessFront(lines) {
   const p = parseFront(lines), problems = []; let addrSoft = false;
   const rows = p.body, sameRow = rows.some((l, i) => i && Math.abs(l.y - rows[i - 1].y) < 0.6 * Math.min(l.h, rows[i - 1].h) / 2.5);   // boxes carry 0.75x padding on each side: compare line centres with the text height
@@ -13785,47 +13814,9 @@ function assessFront(lines) {
   if (p.nid) { const want = (p.nid[0] === "3" ? "20" : "19") + p.nid.slice(1, 7); dob = lines.some((l) => { if (!l.dob) return false; const d = toWestern(l.t).replace(/\D/g, ""); let j = 0; for (let i = 0; i < d.length && j < want.length; i++) if (d[i] === want[j]) j++; return j === want.length && d.slice(0, 4) === want.slice(0, 4); }); }
   let clash = false;   // a birth date printed clearly on the card that differs from the one inside the ID number = refuse
   if (p.nid) { const want = (p.nid[0] === "3" ? "20" : "19") + p.nid.slice(1, 7); clash = lines.some((l) => { if (!l.dob) return false; const d = toWestern(l.t).replace(/\D/g, ""); if (d.length !== 8) return false; const m = +d.slice(4, 6), dd = +d.slice(6, 8); return m >= 1 && m <= 12 && dd >= 1 && dd <= 31 && d !== want; }); }
-  const nidOk = !(!p.hit || !info?.ok || !info.gov || clash || !nidSure(p.hit.line, dob));
-  let nameSrc = "", nameRec = false;
-  /* the card's own readings, confirmed by the name recorded for this (certain) ID number: both name lines are in place, each line is either
-     certain or has a reading (seen at least twice, every letter readable) that together with the other line is exactly the recorded name */
-  if (nameSoft && nidOk && rows.length === 4 && !sameRow && !(normAr(rows[0].t).match(/[ء-ي]+/g) || []).slice(3).length) {
-    const gaps = [1, 2, 3].map((i) => rows[i].y - rows[i - 1].y), md = gaps.slice().sort((a, b) => a - b)[1];
-    if (!gaps.some((g) => g < 0.55 * md || g > 1.8 * md)) {
-      const opts = (l) => { if (nameSure(l)) return [l.t]; const cnt = new Map(); for (const a of (l.alts || [])) { const k = nameKey(a); if (!k || /[0-9٠-٩A-Za-z]/.test(a)) continue; const e = cnt.get(k) || { t: a, n: 0 }; e.n++; cnt.set(k, e); } return [...cnt.values()].filter((e) => e.n >= 2).map((e) => e.t); };
-      const recs = recordedNames(p.nid);
-      outer: for (const r of recs) for (const a1 of opts(rows[0])) for (const a2 of opts(rows[1])) {
-        if (nameKey(a1 + a2) === nameKey(r.name)) { p.name = clean(a1) + " " + clean(a2); nameSoft = false; nameSrc = r.src; break outer; }
-      }
-      /* no exact reading: the recorded name is used only when the first name on the card is certain and equals the record's first word, every word of
-         the second line that the card's readings agree on (two thirds of them) equals the record's word exactly, and at most one word is unclear —
-         that word must be within two letters of one of the card's readings of it (a different name is further than that) */
-      if (nameSoft && nameSure(rows[0])) {
-        const ed = (a, b) => { const m = a.length, n = b.length; let pr = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(pr[j] + 1, c[j - 1] + 1, pr[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); pr = c; } return pr[n]; };
-        const words = (x) => clean(x).replace(/(^|\s)(عبد|ابو|أبو)\s+/g, "$1$2").split(/\s+/).map(nameKey).filter(Boolean);
-        const first = words(rows[0].t), all = (rows[1].alts || []).map(words).filter((w) => w.length);
-        const lc = new Map(); for (const w of all) lc.set(w.length, (lc.get(w.length) || 0) + 1);
-        const Lm = [...lc.entries()].sort((x, y) => y[1] - x[1])[0], A = Lm ? all.filter((w) => w.length === Lm[0]) : [];
-        const fits = A.length >= 3 ? recs.filter((r) => {
-          const rk = words(r.name); if (rk.length !== first.length + A[0].length) return false;
-          for (let i = 0; i < first.length; i++) if (rk[i] !== first[i]) return false;
-          let unsure = 0;
-          for (let i = 0; i < A[0].length; i++) {
-            const col = A.map((w) => w[i]), cnt = new Map(); for (const w of col) cnt.set(w, (cnt.get(w) || 0) + 1);
-            const top = [...cnt.entries()].sort((x, y) => y[1] - x[1])[0], want = rk[first.length + i];
-            if (top[1] * 3 >= col.length * 2) { if (want !== top[0]) return false; continue; }
-            if (++unsure > 1 || want.length < 3 || !col.some((w) => ed(w, want) <= 2)) return false;
-          }
-          return true;
-        }) : [];
-        const uniq = [...new Set(fits.map((r) => nameKey(r.name)))];
-        if (uniq.length === 1) { const r = fits[0]; p.name = r.name; nameSoft = false; nameSrc = r.src; nameRec = true; }
-      }
-    }
-  }
   if (nameSoft) problems.push("الاسم");
-  if (!nidOk) problems.push("الرقم القومي");
-  return { ...p, ok: !problems.length, problems, addrSoft, nameSoft, nameSrc, nameRec };
+  if (!p.hit || !info?.ok || !info.gov || clash || !nidSure(p.hit.line, dob)) problems.push("الرقم القومي");
+  return { ...p, ok: !problems.length, problems, addrSoft, nameSoft };
 }
 // the ID number on the back is printed small; use it only when it reads with high certainty
 function backNIDOf(lines) {
@@ -13842,104 +13833,10 @@ let images = [];
 const MAX_IMAGES = 2;
 let busy = false, pending = false, autoTimer = null;
 function setStatus(id, msg, cls) { const el = $(id); el.textContent = msg; el.className = "status" + (cls ? " " + cls : ""); }
-// a scanned PDF is a whole page with the card somewhere on it: each page is drawn, every card is cut out of the white page and enlarged
-function cardBoxes(cv) {
-  const W = cv.width, H = cv.height, cell = Math.max(4, Math.ceil(Math.max(W, H) / 320)), gw = Math.ceil(W / cell), gh = Math.ceil(H / cell);
-  const px = cv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, W, H).data, ink = new Uint8Array(gw * gh);
-  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
-    let n = 0, t = 0;
-    for (let y = gy * cell; y < Math.min(H, gy * cell + cell); y += 2) for (let x = gx * cell; x < Math.min(W, gx * cell + cell); x += 2) { const i = (y * W + x) * 4; t++; if (px[i] < 236 || px[i + 1] < 236 || px[i + 2] < 236) n++; }
-    ink[gy * gw + gx] = n > t * 0.35 ? 1 : 0;
-  }
-  const seen = new Uint8Array(gw * gh), boxes = [];
-  for (let s = 0; s < gw * gh; s++) {
-    if (!ink[s] || seen[s]) continue;
-    let x0 = gw, y0 = gh, x1 = 0, y1 = 0, n = 0; const st = [s]; seen[s] = 1;
-    while (st.length) {
-      const c = st.pop(), cx = c % gw, cy = (c / gw) | 0; n++;
-      if (cx < x0) x0 = cx; if (cx > x1) x1 = cx; if (cy < y0) y0 = cy; if (cy > y1) y1 = cy;
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue; const k = ny * gw + nx; if (ink[k] && !seen[k]) { seen[k] = 1; st.push(k); } }
-    }
-    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
-    if (bw >= gw * 0.12 && bh >= gh * 0.06 && n >= gw * gh * 0.01) boxes.push({ x: x0 * cell, y: y0 * cell, w: bw * cell, h: bh * cell, n });
-  }
-  return boxes.sort((a, b) => b.n - a.n).slice(0, 2).sort((a, b) => a.y - b.y || a.x - b.x);
-}
-// the scanner's JPEG images inside the PDF, at their own resolution (DCTDecode streams), largest first
-async function pdfJpegs(bytes) {
-  const out = [], n = bytes.length, sig = [115, 116, 114, 101, 97, 109];   // "stream"
-  for (let i = 0; i < n - 10 && out.length < 4; i++) {
-    if (bytes[i] !== 115) continue; let ok = true; for (let k = 1; k < 6; k++) if (bytes[i + k] !== sig[k]) { ok = false; break; } if (!ok) continue;
-    let p = i + 6; if (bytes[p] === 13) p++; if (bytes[p] === 10) p++;
-    if (bytes[p] !== 0xFF || bytes[p + 1] !== 0xD8 || bytes[p + 2] !== 0xFF) continue;
-    let e = -1; for (let j = p + 3; j < n - 1; j++) if (bytes[j] === 0xFF && bytes[j + 1] === 0xD9) { e = j + 2; const q = j + 2; let t = q; while (t < n && (bytes[t] === 13 || bytes[t] === 10 || bytes[t] === 32)) t++; if (bytes[t] === 101 && bytes[t + 1] === 110 && bytes[t + 2] === 100) break; }
-    if (e < 0) continue;
-    try { const bm = await createImageBitmap(new Blob([bytes.slice(p, e)], { type: "image/jpeg" })); if (bm.width >= 500 && bm.height >= 500) out.push(bm); } catch (x) { /* not a usable JPEG */ }
-    i = e;
-  }
-  return out.sort((a, b) => b.width * b.height - a.width * a.height);
-}
-// Lanczos-3 enlargement: keeps thin strokes and dots that a plain stretch blurs away
-function lanczosUp(src, dw, dh) {
-  const sw = src.width, sh = src.height, sd = src.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, sw, sh).data, A = 3;
-  const L = (x) => { if (x === 0) return 1; if (Math.abs(x) >= A) return 0; const px = Math.PI * x; return A * Math.sin(px) * Math.sin(px / A) / (px * px); };
-  const wts = (sN, dN) => { const sc = sN / dN, out = []; for (let i = 0; i < dN; i++) { const c = (i + 0.5) * sc - 0.5, f = Math.floor(c) - A + 1, w = []; let sum = 0; for (let k = 0; k < 2 * A; k++) { const x = f + k, v = L(c - x); w.push([Math.min(sN - 1, Math.max(0, x)), v]); sum += v; } out.push(w.map(([x, v]) => [x, v / sum])); } return out; };
-  const wx = wts(sw, dw), wy = wts(sh, dh), tmp = new Float32Array(dw * sh * 3);
-  for (let y = 0; y < sh; y++) for (let x = 0; x < dw; x++) { let r = 0, g = 0, b = 0; for (const [sx, v] of wx[x]) { const i = (y * sw + sx) * 4; r += sd[i] * v; g += sd[i + 1] * v; b += sd[i + 2] * v; } const o = (y * dw + x) * 3; tmp[o] = r; tmp[o + 1] = g; tmp[o + 2] = b; }
-  const o = document.createElement("canvas"); o.width = dw; o.height = dh; const og = o.getContext("2d"), im = og.createImageData(dw, dh), d = im.data;
-  for (let y = 0; y < dh; y++) for (let x = 0; x < dw; x++) { let r = 0, g = 0, b = 0; for (const [sy, v] of wy[y]) { const i = (sy * dw + x) * 3; r += tmp[i] * v; g += tmp[i + 1] * v; b += tmp[i + 2] * v; } const q = (y * dw + x) * 4; d[q] = r < 0 ? 0 : r > 255 ? 255 : r; d[q + 1] = g < 0 ? 0 : g > 255 ? 255 : g; d[q + 2] = b < 0 ? 0 : b > 255 ? 255 : b; d[q + 3] = 255; }
-  og.putImageData(im, 0, 0); return o;
-}
-async function pdfCards(file) {
-  const bytes = new Uint8Array(await file.arrayBuffer()), out = [];
-  const base0 = (file.name || "card").replace(/\.pdf$/i, "");
-  /* first choice: the scanner's own images, cut and enlarged at full quality */
-  for (const bm of (await pdfJpegs(bytes)).slice(0, 2)) {
-    if (out.length >= MAX_IMAGES) break;
-    const cv = document.createElement("canvas"); cv.width = bm.width; cv.height = bm.height; const g = cv.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(bm, 0, 0);
-    const bs = cardBoxes(cv); if (!bs.length) bs.push({ x: 0, y: 0, w: cv.width, h: cv.height });
-    for (const b of bs) {
-      if (out.length >= MAX_IMAGES) break;
-      const m = Math.round(Math.max(b.w, b.h) * 0.03), x = Math.max(0, b.x - m), y = Math.max(0, b.y - m), w = Math.min(cv.width - x, b.w + 2 * m), h = Math.min(cv.height - y, b.h + 2 * m);
-      const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(cv, x, y, w, h, 0, 0, w, h);
-      const k = 1800 / Math.max(w, h); let o = c;
-      if (k > 1.05) o = lanczosUp(c, Math.round(w * k), Math.round(h * k));
-      const blob = await new Promise((res) => o.toBlob(res, "image/png"));
-      const pf = new File([blob], base0 + "-" + (out.length + 1) + ".png", { type: "image/png" }); pf.fromPdf = true; out.push(pf);
-    }
-  }
-  if (out.length) return out;
-  const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
-  const base = (file.name || "card").replace(/\.pdf$/i, "");
-  for (let p = 1; p <= Math.min(pdf.numPages, 2) && out.length < MAX_IMAGES; p++) {
-    const page = await pdf.getPage(p), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(4, 3000 / Math.max(v1.width, v1.height)) });
-    const cv = document.createElement("canvas"); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
-    const g = cv.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
-    await page.render({ canvasContext: g, viewport: vp }).promise;
-    const bs = cardBoxes(cv); if (!bs.length) bs.push({ x: 0, y: 0, w: cv.width, h: cv.height });
-    for (const b of bs) {
-      if (out.length >= MAX_IMAGES) break;
-      const m = Math.round(Math.max(b.w, b.h) * 0.03), x = Math.max(0, b.x - m), y = Math.max(0, b.y - m), w = Math.min(cv.width - x, b.w + 2 * m), h = Math.min(cv.height - y, b.h + 2 * m);
-      const k = 1800 / Math.max(w, h), o = document.createElement("canvas"); o.width = Math.round(w * k); o.height = Math.round(h * k);
-      const og = o.getContext("2d"); og.imageSmoothingEnabled = true; og.imageSmoothingQuality = "high"; og.drawImage(cv, x, y, w, h, 0, 0, o.width, o.height);
-      const blob = await new Promise((res) => o.toBlob(res, "image/png"));
-      const pf = new File([blob], base + "-" + p + "-" + (out.length + 1) + ".png", { type: "image/png" }); pf.fromPdf = true; out.push(pf);
-    }
-  }
-  return out;
-}
 function addFiles(list) {
-  const pdfs = [...(list || [])].filter((f) => f && (f.type === "application/pdf" || /\.pdf$/i.test(f.name || "")));
-  if (pdfs.length) {
-    setStatus("readStatus", "جارٍ فتح ملف PDF…");
-    (async () => { const imgs = []; for (const f of pdfs) { try { imgs.push(...await pdfCards(f)); } catch (e) { console.error(e); } }
-      if (imgs.length) addFiles(imgs); else setStatus("readStatus", "تعذّر فتح ملف PDF. ارفع صورة للبطاقة بدلًا منه.", "bad"); })();
-    list = [...list].filter((f) => !pdfs.includes(f));
-    if (!list.length) return;
-  }
   let added = 0;
   for (const f of list || []) { if (f && /^image\//.test(f.type) && images.length < MAX_IMAGES) { images.push(f); added++; } }
-  if (!added && list && list.length) setStatus("readStatus", images.length >= MAX_IMAGES ? "يكفي وجه البطاقة وظهرها (صورتان)." : "اختر صورة (JPG أو PNG) أو ملف PDF مسوح ضوئيًا.", "bad");
+  if (!added && list && list.length) setStatus("readStatus", images.length >= MAX_IMAGES ? "يكفي وجه البطاقة وظهرها (صورتان)." : "اختر ملف صورة (JPG أو PNG).", "bad");
   drawThumbs();
   if (added) { clearTimeout(autoTimer); autoTimer = setTimeout(readCard, 500); }
 }
@@ -14020,8 +13917,7 @@ async function readCard() {
     if (!a.ok) {
       const why = a.problems.length && a.problems[0] !== "سطور الاسم والعنوان" ? "لم أتأكد من: " + a.problems.join("، ") : "";
       setStatus("readStatus", UNCLEAR, "bad");
-      if (files.some((f) => f.fromPdf)) showReject("تم رفض الصورة", (why ? why + ". " : "") + "الملف الممسوح دقته منخفضة غالبًا. اضبط الماسح الضوئي على 300 DPI وأعد المسح، أو ارفع صورة واضحة للبطاقة.");
-      else showReject();
+      showReject();
       return;
     }
     $("name").value = a.nameSoft ? "" : a.name; $("address").value = a.address;   // a name that is not clear is never written
@@ -14036,8 +13932,6 @@ async function readCard() {
     }
     $("nid").value = a.nid; render();
     showLines(groups);
-    if (a.nameRec) { $("name").classList.add("invalid"); setStatus("readStatus", `قُرئ الرقم القومي بوضوح. الاسم غير واضح في الصورة، فأُخذ من السجل المسجَّل لهذا الرقم في «${a.nameSrc}» بعد التأكد أنه يطابق البطاقة. راجعه مع البطاقة قبل الحفظ.`, "ok"); } else
-    if (a.nameSrc) setStatus("readStatus", `قُرئ الرقم القومي بوضوح، وقُرئ الاسم من البطاقة وتطابق حرفًا بحرف مع الاسم المسجَّل لهذا الرقم في «${a.nameSrc}». راجع البيانات قبل الحفظ.`, "ok"); else
     setStatus("readStatus", a.nameSoft ? "قُرئ الرقم القومي بوضوح، والاسم غير واضح فلم يُكتب. اكتبه من البطاقة، أو اختره من السطور المقروءة بالأسفل." : a.addrSoft ? "قُرئ الاسم والرقم القومي بوضوح. راجع العنوان مع البطاقة، فقد يحتاج تصحيح حرف." : "قُرئت البطاقة بوضوح. راجع البيانات معها قبل الحفظ.", a.nameSoft ? "bad" : "ok");
   } catch (e) {
     console.error(e);
@@ -17224,7 +17118,7 @@ window.HC_EXPORT = (function () {
   function fromJoiner(j) {
     const t = C.key(j.title);
     const dept = /loan|supervisor|team leader|branch manager|area manager/.test(t) ? (/ lv$/.test(t) ? "Light Vehicle" : "Operation") : "Operation";
-    return { code: j.code ? +j.code : null, name: C.clean(j.nameEn) || C.clean(j.nameAr), title: C.clean(j.title), hireDate: j.hireDate || "", region: C.state.settings.region,
+    return { code: j.code ? +j.code : null, name: C.clean(j.nameEn) || C.clean(j.nameAr), nameAr: C.clean(j.nameAr || ""), manager: C.clean(j.manager || ""), title: C.clean(j.title), hireDate: j.hireDate || "", region: C.state.settings.region,
       department: dept, branch: C.clean(j.location), nid: String(j.nid || "").replace(/\D/g, ""), phone: String(j.phone || "").replace(/\D/g, ""), status: "Active", termDate: "", reason: "", details: "", lastRenewal: "" };
   }
   function fromLeaver(l) {
@@ -17709,7 +17603,7 @@ window.HC_EXPORT = (function () {
      One joiner = one Manpower row. The row remembers its joiner (jlId), so a later correction of the joiner
      (name, date, title, branch, code, even the national ID) updates the same row instead of adding another. */
   let syncing = false;
-  const SYNC_KEYS = ["name", "title", "hireDate", "branch", "nid", "phone", "department", "code"];
+  const SYNC_KEYS = ["name", "nameAr", "manager", "title", "hireDate", "branch", "nid", "phone", "department", "code"];
   function syncJoiner(j, force) {
     const nid = String(j.nid || "").replace(/\D/g, "");
     if (!hasData() || !nid || !j.hireDate) return { action: "skipped", why: "incomplete" };
@@ -17734,8 +17628,8 @@ window.HC_EXPORT = (function () {
       if (!force) return { action: "skipped", why: "exists" };
       const g = C.daysBetween(old.hireDate, j.hireDate);
       if (g == null || Math.abs(g) > 31) return { action: "skipped", why: "existing-employee" };
-    } else if (!force && !(stamp > (old.jlAt || ""))) return { action: "same" };
-    const next = Object.assign({}, old, { name: f.name || old.name, title: f.title || old.title, hireDate: f.hireDate, branch: f.branch || old.branch, nid: f.nid, phone: f.phone || old.phone, department: f.department || old.department, code: f.code != null ? f.code : old.code, jlId: j.id, jlAt: stamp });
+    } else if (!force && !(stamp > (old.jlAt || "")) && !((f.nameAr && !old.nameAr) || (f.manager && !old.manager))) return { action: "same" };
+    const next = Object.assign({}, old, { name: f.name || old.name, nameAr: f.nameAr || old.nameAr || "", manager: f.manager || old.manager || "", title: f.title || old.title, hireDate: f.hireDate, branch: f.branch || old.branch, nid: f.nid, phone: f.phone || old.phone, department: f.department || old.department, code: f.code != null ? f.code : old.code, jlId: j.id, jlAt: stamp });
     const changed = SYNC_KEYS.filter((k) => String(old[k] == null ? "" : old[k]) !== String(next[k] == null ? "" : next[k]));
     if (!changed.length && old.jlId === j.id && old.jlAt === stamp) return { action: "same" };
     if (changed.includes("nid") && emps.some((e) => e.id !== old.id && e.nid === next.nid)) return { action: "skipped", why: "nid-clash" };
@@ -19881,7 +19775,7 @@ body.csel-drag{user-select:none}
   function htmlOf(){var rows={};cells.forEach(function(td){var p=pos(td);(rows[p.r]=rows[p.r]||[]).push([p.c,text(td)])});
     function x(v){return String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
     return'<table dir="ltr" border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:10pt"><tbody>'+Object.keys(rows).map(Number).sort(function(a,b){return a-b}).map(function(r){return'<tr>'+rows[r].sort(function(a,b){return a[0]-b[0]}).map(function(c){return'<td align="left" style="text-align:left;padding:4px 10px;border:1px solid #BFC8DA">'+x(c[1])+'</td>'}).join("")+'</tr>'}).join("")+'</tbody></table>'}
-  function toast(m){var t=document.createElement("div");t.textContent=m;t.style.cssText="position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:#0b6b3a;color:#fff;padding:8px 16px;border-radius:999px;z-index:10000;font:600 13px inherit";document.body.appendChild(t);setTimeout(function(){t.remove()},1500)}
+  function toast(m){var t=document.createElement("div");t.className="hr-ctoast";t.textContent=m;t.style.cssText="position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:#0b6b3a;color:#fff;padding:8px 16px;border-radius:999px;z-index:10000;font:600 13px inherit";document.body.appendChild(t);setTimeout(function(){t.remove()},1500)}
   document.addEventListener("mousedown",function(e){
     if(e.button!==0||window.__rowMode)return;
     if(e.target.closest&&e.target.closest("button,a,input,select,textarea,label,th"))return;
@@ -29874,9 +29768,37 @@ window.HC_WS = (function () {
   const label = () => { const c = multi() ? cur() : null; return c ? c.name + " · " : ""; };
 
   setTimeout(paint, 1500);
-  return { multi, syncOn, exportAll, adding, startAdd, beforeCommit, afterCommit, cancelAdd, switchTo, owns, paint, label, sum, list: () => ld().list.slice() };
+  /* delete one sheet: its people and its saved workbook go; the Headcount settings (plans, targets) stay for the next upload */
+  async function removeSheet(id) {
+    if (BUSY) return false;
+    const W = ld();
+    if (W.list.length >= 2 && id) {
+      if (id === W.active) { const other = W.list.find((x) => x.id !== id); if (!other || !(await switchTo(other.id, true))) return false; }
+      try { await del(id); } catch (e) {}
+      const W2 = ld(); W2.list = W2.list.filter((x) => x.id !== id); if (W2.list.length < 2) { W2.list = []; W2.active = ""; } sv(W2);
+      delete MISSING[id]; await adoptAll(); paint(); return true;
+    }
+    let st = null; try { st = JSON.parse(lsGet(SK) || "null"); } catch (e) {}
+    try { localStorage.setItem(SK, JSON.stringify({ version: 1, emps: [], settings: (st && st.settings) || undefined, meta: null })); localStorage.removeItem(WK); } catch (e) { return false; }
+    sv({ list: [], active: "" });
+    try { C().reload(); } catch (e) {}
+    try { if (window.HC_UI) window.HC_UI.render(); } catch (e) {}
+    paint(); return true;
+  }
+  return { multi, syncOn, exportAll, adding, startAdd, beforeCommit, afterCommit, cancelAdd, switchTo, owns, paint, label, sum, removeSheet, list: () => ld().list.slice() };
 })();
-</script><style id="hrConnCss">/* ===== v93: blue top bar, tabs joined to the page (design 3) ===== */
+</script><style id="hrCenterToast">
+#toast,#undoToast,.hr-ctoast,#jlToast>div,#hcToast>div{min-width:280px;max-width:min(560px,90vw)!important;padding:18px 30px!important;border-radius:18px!important;font:700 17px/1.65 "Cairo",HRInter,system-ui,sans-serif!important;text-align:center!important;background:linear-gradient(135deg,#1E5BC6,#123F8F)!important;color:#fff!important;box-shadow:0 30px 80px rgba(10,30,70,.38),0 0 0 1px rgba(255,255,255,.12) inset!important;white-space:normal!important}
+#toast,.hr-ctoast{position:fixed!important;top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;z-index:10080!important;pointer-events:none}
+#toast:not([hidden]),.hr-ctoast,#jlToast:not([hidden])>div,#hcToast:not([hidden])>div{animation:hrTPop .22s cubic-bezier(.2,.9,.3,1.3)}
+#jlToast,#hcToast{position:fixed!important;inset:0!important;transform:none!important;width:auto!important;max-width:none!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:16px!important;pointer-events:none!important;z-index:10080!important;background:none!important}
+#toast[hidden],#jlToast[hidden],#hcToast[hidden]{display:none!important}
+#undoToast{top:50%!important;bottom:auto!important;left:50%!important;transform:translate(-50%,-40%) scale(.96)!important;z-index:10080!important}
+#undoToast.on{transform:translate(-50%,-50%) scale(1)!important}
+@keyframes hrTPop{from{opacity:0;scale:.9}to{opacity:1;scale:1}}
+@media (prefers-reduced-motion:reduce){#toast,#undoToast,.hr-ctoast,#jlToast>div,#hcToast>div{animation:none!important;transition:none!important}}
+html.hrm #toast,html.hrm #undoToast,html.hrm .hr-ctoast,html.hrm #jlToast>div,html.hrm #hcToast>div{font-size:16px!important;min-width:min(260px,80vw);max-width:86vw!important}
+</style><script id="hrCenterToastMv">(function(){function mv(){var t=document.getElementById("jlToast");if(t&&t.parentElement!==document.body)document.body.appendChild(t)}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mv);else mv();setTimeout(mv,1500)})();</script><style id="hrConnCss">/* ===== v93: blue top bar, tabs joined to the page (design 3) ===== */
 html.ux.cn-on{--cn-bg:#123F8F;--cn-page:#E6EEFB}
 html.ux.cn-on[data-theme=dark]{--cn-bg:#17325E;--cn-page:#111b2b}
 html.ux.cn-on .ux-brand .hdr-logo{display:none!important}
