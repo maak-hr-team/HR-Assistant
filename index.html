@@ -46,7 +46,7 @@ html.hrm #hrUpdPill{top:auto;bottom:16px;left:50%;transform:translateX(-50%);bac
    when a newer version is uploaded, a notice offers «تحديث الآن». Data stays in this browser as before. */
 (function () {
   "use strict";
-  window.HR_BUILD = "93.c59a60";
+  window.HR_BUILD = "93.a62dd1";
   if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
   let want = false;
   /* v93: the notice is a window in the middle of the screen with what is new; the list is written in the new version's sw.js */
@@ -14122,11 +14122,18 @@ const CardOCR = (() => {
       while (fr.length) { const q = fr.pop(); if (x0 - (X0 + q[1]) > gap * NW) break; let c = 0; for (let i = q[0]; i <= q[1]; i++) c += F[i]; if (c < 0.45 * (q[1] - q[0])) break; x0 = Math.min(x0, X0 + q[0]); }
     }
     for (const b of boxes || []) if (b.t[2] > x0 - 0.13 * NW) { x0 = Math.min(x0, b.t[0]); x1 = Math.max(x1, Math.min(b.t[2], RX + 0.04 * NW)); }   // a word the detector saw and the ink lost (light on the card)
-    return { k, x0, x1, e: e + (H / 2 - (t0 + t1 + 1) / 2) / NW, h: (t1 + 1 - t0) / NW };
+    /* dots above and tails below the letters (the top dot of «ث») must be inside the strip that is read */
+    let top = t0, bot = t1; const lim = Math.round(0.036 * NW), a0 = Math.max(0, Math.round(x0 - X0)), a1 = Math.min(W, Math.round(x1 - X0));
+    const inkAt = (j) => { let c = 0; for (let i = a0; i < a1; i++) if (at(X0 + i, j, k) < 120) c++; return c >= 3; };
+    for (let j = t0 - 1, miss = 0; j >= Math.max(0, t0 - lim) && miss < 6; j--) { if (inkAt(j)) { top = j; miss = 0; } else miss++; }
+    for (let j = t1 + 1, miss = 0; j < Math.min(H, t1 + lim) && miss < 6; j++) { if (inkAt(j)) { bot = j; miss = 0; } else miss++; }
+    let mid = (t0 + t1 + 1) / 2; const half = 0.038 * NW;   // the lowest strip reads 0.045 to each side
+    const up = Math.max(0, mid - half - top), dn = Math.max(0, bot + 1 - mid - half); if (up && !dn) mid -= Math.min(up, Math.max(0, mid + half - bot - 1) + up / 2); else if (dn && !up) mid += Math.min(dn, Math.max(0, top - mid + half) + dn / 2); else if (up && dn) mid = (top + bot + 1) / 2;
+    return { k, x0, x1, e: e + (H / 2 - mid) / NW, h: (t1 + 1 - t0) / NW, need: 2 * Math.max(mid - top, bot + 1 - mid) / NW + 0.014 };
   }
 
   // ---- what counts as certain ----
-  const NAME_READS = [["rgb", 0.10, 0.05], ["ink", 0.10, 0.02], ["gray", 0.09, 0.05], ["rgb", 0, 0], ["ink", 0, 0], ["rgb", 0.115, 0.05], ["ink", 0.09, 0.03], ["gray", 0.10, 0.03], ["rgb", 0.09, 0.05], ["ink", 0.115, 0.03]];   // 0 = over the whole width
+  const NAME_READS = [["rgb", 0.10, 0.05], ["ink", 0.10, 0.02], ["gray", 0.13, 0.03], ["rgb", 0, 0], ["ink", 0, 0], ["rgb", 0.115, 0.05], ["ink", 0.09, 0.03], ["ink", 0.13, 0.05], ["rgb", 0.09, 0.05], ["ink", 0.115, 0.03]];   // 0 = over the whole width
   const NID_READS = [["rgb", 0.085, 0.03], ["gray", 0.095, 0.035], ["rgb", 0.105, 0.025], ["gray", 0.08, 0.025], ["rgb", 0.075, 0.035], ["gray", 0.11, 0.03]];
   const ONE = { "ء": "ع", "ب": "ٮ", "ت": "ٮ", "ث": "ٮ", "ن": "ٮ", "ج": "ح", "خ": "ح", "ذ": "د", "ز": "ر", "ش": "س", "ض": "ص", "ظ": "ط", "غ": "ع", "ق": "ف" };
   const bare = (w) => [...w].map((c, i) => { const last = i === w.length - 1; return last && c === "ن" ? "ں" : last && c === "ق" ? "ٯ" : c === "ي" ? (last ? "ي" : "ٮ") : ONE[c] || c; }).join("");   // the word without its dots
@@ -14152,7 +14159,7 @@ const CardOCR = (() => {
   const GOVS = ["القاهرة", "القاهره", "الجيزة", "الجيزه", "القليوبية", "القليوبيه", "المنوفية", "المنوفيه", "الشرقية", "الشرقيه", "الغربية", "الغربيه", "الدقهلية", "الدقهليه", "البحيرة", "البحيره", "الاسكندرية", "الاسكندريه", "الإسكندرية", "كفر الشيخ", "دمياط", "بورسعيد", "بور سعيد", "الاسماعيلية", "الاسماعيليه", "الإسماعيلية", "السويس", "الفيوم", "بنى سويف", "بني سويف", "المنيا", "اسيوط", "أسيوط", "سوهاج", "قنا", "الاقصر", "الأقصر", "اسوان", "أسوان", "البحر الاحمر", "البحر الأحمر", "الوادى الجديد", "الوادي الجديد", "مطروح", "شمال سيناء", "جنوب سيناء"];
 
   async function byLayout(im0, say) {
-    const read = async (S, row, [sn, H, px], wide) => { const x0 = H ? row.x0 - px * NW : Math.min(wide, row.x0 - 0.05 * NW), r = await recStrip(strip(S[sn], row.e, row.k, x0, row.x1 + (H ? px : 0.04) * NW, (H || 0.10) * NW)); r.wide = !H; return r; };
+    const read = async (S, row, [sn, H0, px], wide) => { const H = H0 && wide ? Math.max(H0, row.need || 0) : H0, x0 = H ? row.x0 - px * NW : Math.min(wide, row.x0 - 0.05 * NW), r = await recStrip(strip(S[sn], row.e, row.k, x0, row.x1 + (H ? px : 0.04) * NW, (H || Math.max(0.10, row.need || 0)) * NW)); r.wide = !H; return r; };
     const T0 = performance.now(); let first = null, front = false, back = 0, seen = null, some = false;
     let prev = null;
     for (const lim of [736, 0, 1280]) {
@@ -14218,12 +14225,31 @@ const CardOCR = (() => {
         }
         const good = (o) => o.rows[0] && o.rows[1] && [0, 1].every((i) => o.rows[i].res && (o.rows[i].res.early || o.rows[i].res.sure)) && o.rows[0].res.t.split(" ").length <= 3;
         if (good(out)) return finish(out, true);
+        if (askable(out)) return finish(out, false);   // clear enough for a person to confirm at a glance: no more waiting
         if (performance.now() - T0 > 9000) return finish(first && first.nid !== nid ? { ...first, nid: "" } : out, false);
         if (!first) first = out; else if (first.nid && first.nid !== nid) return finish({ ...first, nid: "" }, false);   // two looks, two numbers = doubt
       }
     }
     if (first) return finish(first, false);
     return front || seen ? { front, card: front ? finish({ nid: "", rows: [], nrs: [], nr: null }, false).card : null, lines: front ? finish({ nid: "", rows: [], nrs: [], nr: null }, false).lines : null } : { front: false, nothing: !some };
+  }
+  const cleanName = (t) => t && !/[0-9٠-٩A-Za-z]/.test(t);
+  const askable = (o) => !!o.nid && [0, 1].every((i) => { const r = o.rows[i] && o.rows[i].res; return r && cleanName(r.t) && nameKey(r.t).length >= 2 && (r.early || r.sure || r.n >= 5); }) && o.rows[0].res.t.split(" ").length <= 3;
+  /* the texts one of which should be the name in the photo: what was read, other repeated readings, and known names that differ only in dots */
+  function askName(o) {
+    const lex = nameLexicon(), doubt = [], per = [0, 1].map((i) => {
+      const r = o.rows[i], z = r.res; if (z.early || z.sure) return [z.t];
+      const cnt = new Map(); r.rs.forEach((x) => { const t = x.t.replace(/\s+/g, " ").trim(); if (cleanName(t) && joined(t) !== joined(z.t) && t.split(" ").length === z.t.split(" ").length) cnt.set(t, (cnt.get(t) || 0) + 1); });
+      const list = [z.t], add = (t) => { if (!list.some((x) => joined(x) === joined(t))) list.push(t); };
+      z.t.split(" ").forEach((w, j, a) => { const u = nameKey(w); if (knownWord(u, lex)) return; doubt.push(w); [...lex].filter((x) => x !== u && bare(x) === bare(u)).slice(0, 2).forEach((x) => add(a.map((y, q) => (q === j ? x.replace(/ي$/, "ى") : y)).join(" "))); });
+      [...cnt].filter((q) => q[1] >= 2).sort((a, b) => b[1] - a[1]).forEach((q) => add(q[0]));
+      return list.slice(0, 3);
+    });
+    const tidy = (t) => normAr(t).replace(/[^ء-ي\s]/g, " ").replace(/\s+/g, " ").trim();
+    const options = per[0].flatMap((a) => per[1].map((b) => tidy(a + " " + b))).slice(0, 4);
+    const q0 = o.rows[0].q, q1 = o.rows[1].q, x0 = Math.max(0, Math.min(q0.x0, q1.x0) - 0.05 * NW), x1 = Math.min(GW, RX + 0.06 * NW), y0 = Math.max(0, (LT - q0.e - 0.075) * NW), y1 = Math.min(GH, (LT - q1.e + 0.07) * NW);
+    const c = canvasOf(Math.round(x1 - x0), Math.round(y1 - y0)); c.getContext("2d").drawImage(o.S.rgb, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
+    return { options, doubt: doubt.map(tidy), img: c.toDataURL("image/jpeg", 0.9) };
   }
   function finish(o, ok) {
     const nameOk = ok || [0, 1].every((i) => o.rows[i] && o.rows[i].res && (o.rows[i].res.early || o.rows[i].res.sure));
@@ -14242,6 +14268,7 @@ const CardOCR = (() => {
     lines.unshift({ box: [0, 0, 1, 1], y: 0, h: 1, w: 1, t: "بطاقة تحقيق الشخصية", c: 1, m: 1, agree: 1, nfull: 1, second: 0, near: 1, alts: ["بطاقة تحقيق الشخصية"] });
     const problems = []; if (!nameOk) problems.push("الاسم"); if (!o.nid) problems.push("الرقم القومي");
     const card = { name: name.map((t) => normAr(t).replace(/[^ء-ي\s]/g, " ")).join(" ").replace(/\s+/g, " ").trim(), address: addr.join(" – "), nid: o.nid, hit: o.nid ? { nid: o.nid, line: lines[lines.length - 1] } : null, body: lines.slice(1, -1), hasNameLines: name.length === 2, ok: !problems.length, problems, addrSoft, nameSoft: !nameOk };
+    if (!nameOk && askable(o)) card.ask = askName(o);
     lines.card = card; return { front: true, card, lines };
   }
   // a card front is read by its layout; anything else (the back) is read the general way
@@ -14380,6 +14407,7 @@ function nameLexicon() {
   const add = (r) => { if (!r) return; for (const k in r) { if (!/name/i.test(k)) continue; const v = String(r[k] || ""); if (!/[\u0621-\u064A]/.test(v)) continue; for (const w of v.split(/\s+/)) { const x = nameKey(w); if (x.length >= 2) cnt.set(x, (cnt.get(x) || 0) + 1); } } };
   try { ((window.HC_CORE && window.HC_CORE.state && window.HC_CORE.state.emps) || []).forEach(add); } catch (e) {}
   try { const B = window.JL_BRIDGE; if (B) [B.joiners && B.joiners(), B.hiring && B.hiring(), B.employees && B.employees(), B.allLeavers && B.allLeavers()].forEach((a) => (a || []).forEach(add)); } catch (e) {}
+  try { const L = window.HR_NAMES && window.HR_NAMES.all(); for (const k in L || {}) if (L[k] >= 2) set.add(k); } catch (e) {}
   cnt.forEach((n, k) => { if (n >= 2) set.add(k); });
   NAME_LEX = set; NAME_LEX_AT = Date.now(); return set;
 }
@@ -14563,6 +14591,13 @@ async function readCard() {
       return;
     }
     const a = fronts.map(assessFront).find((x) => x.ok) || assessFront(fronts[0]);
+    if (!a.ok && a.ask && window.HR_NAMEASK) {
+      $("bar").hidden = true; setStatus("readStatus", "أكّد الاسم من الصورة.");
+      const p = await window.HR_NAMEASK(a.ask);
+      if (epoch !== cardEpoch) return;
+      if (!p || !p.name) { setStatus("readStatus", "لم يُؤكَّد الاسم، فلم تُكتب بيانات البطاقة. ارفع صورة أخرى.", "bad"); if (p && p.again) { images = []; drawThumbs(); $("file").click(); } return; }
+      Object.assign(a, { ok: true, name: p.name, nameSoft: false, problems: [], ask: null }); window.HR_NAMES.learn(p.name.split(" ").map(nameKey).filter((x) => x.length >= 2)); NAME_LEX = null;
+    }
     if (!a.ok) {
       const what = a.problems.length === 1 ? a.problems[0] + " غير واضح في الصورة." : "البطاقة غير واضحة في الصورة.";
       setStatus("readStatus", "تم رفض الصورة. " + what, "bad");
@@ -31384,6 +31419,32 @@ html[data-theme=dark] #hrRnw .rw-list button:hover{background:#17233D}html[data-
   document.addEventListener("keydown", (e) => { if (e.key !== "Escape" || !document.getElementById("hrRnw")) return; if (e.target && e.target.dataset && e.target.dataset.rcpin && e.target.value) return; e.stopPropagation(); close(); }, true);
   window.HR_RNW = { open, redraw: () => { const b = document.getElementById("rwTo"); if (b && W) b.innerHTML = MT.deptBox(W.sel); }, excel };
 })();
+</script><script id="hrNmJs">/* v93.26: the ID number is certain but a name is not: the name cut from the photo is shown over what was read, and one press confirms it.
+   Nothing is typed, nothing is written without the press. A word confirmed twice is known from then on. */
+(function () {
+  const css = document.createElement("style"); css.textContent = `#hrNm{position:fixed;inset:0;z-index:2147480000;background:rgba(10,22,48,.45);display:grid;place-items:center;padding:16px;direction:rtl}
+#hrNm .nm-c{background:#fff;color:#14233F;border-radius:22px;width:min(520px,100%);max-height:92vh;overflow:auto;padding:22px;box-shadow:0 28px 64px rgba(6,14,32,.4);font-family:"Cairo",system-ui,sans-serif;text-align:center}
+#hrNm h2{margin:0 0 4px;font-size:19px;font-weight:800;color:#123F8F}#hrNm p{margin:0 0 14px;font-size:14px;line-height:1.7;color:#43536F}
+#hrNm img{display:block;width:100%;border-radius:12px;border:1px solid #D5DEEE;margin-bottom:14px}
+#hrNm .nm-o{display:block;width:100%;border:2px solid #1E5BC6;background:#F3F7FF;color:#0E1B33;border-radius:14px;padding:12px 14px;margin-bottom:10px;font:inherit;font-size:21px;font-weight:800;line-height:1.6;cursor:pointer}
+#hrNm .nm-o small{display:block;font-size:12.5px;font-weight:700;color:#1E5BC6}#hrNm .nm-o:hover{background:#E3EDFF}#hrNm .nm-o mark{background:#FFE9A8;color:inherit;border-radius:5px;padding:0 3px}
+#hrNm .nm-x{border:0;background:none;color:#B42318;font:inherit;font-weight:800;font-size:14px;padding:8px 12px;cursor:pointer}#hrNm button:focus-visible{outline:3px solid #8FB8FF;outline-offset:2px}
+html[data-theme=dark] #hrNm .nm-c,html.dark #hrNm .nm-c{background:#16223A;color:#E6EDF9}html[data-theme=dark] #hrNm h2,html.dark #hrNm h2{color:#9DBCF5}html[data-theme=dark] #hrNm p,html.dark #hrNm p{color:#C3D0E6}`;
+  document.head.append(css);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  window.HR_NAMEASK = (m) => new Promise((done) => {
+    const old = document.getElementById("hrNm"); if (old) old.remove();
+    const b = document.createElement("div"), was = document.activeElement; b.id = "hrNm"; b.setAttribute("role", "dialog"); b.setAttribute("aria-modal", "true"); b.setAttribute("aria-labelledby", "hrNmT");
+    b.innerHTML = `<div class="nm-c" data-i18n-skip><h2 id="hrNmT">${m.options.length > 1 ? "أي اسم يطابق الصورة؟" : "هل الاسم مطابق للصورة؟"}</h2><p>الرقم القومي قُرئ بوضوح. قارن الاسم بالصورة حرفًا حرفًا، وانتبه للنقط.</p><img alt="الاسم كما هو في البطاقة" src="${m.img}">${m.options.map((o, i) => `<button type="button" class="nm-o" data-i="${i}">${o.split(" ").map((w) => m.doubt.includes(w) || m.options.length > 1 && !m.options.every((x) => x.split(" ").includes(w)) ? `<mark>${esc(w)}</mark>` : esc(w)).join(" ")}<small>اضغط إذا كان مطابقًا</small></button>`).join("")}<button type="button" class="nm-x">غير مطابق، سأرفع صورة أخرى</button></div>`;
+    const end = (v) => { document.removeEventListener("keydown", key, true); b.remove(); try { was && was.focus(); } catch (e) {} done(v); };
+    const key = (e) => { if (e.key === "Escape") { e.stopPropagation(); end(null); } else if (e.key === "Tab") { const f = [...b.querySelectorAll("button")], i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); } };
+    b.addEventListener("click", (e) => { const o = e.target.closest(".nm-o"); if (o) end({ name: m.options[+o.dataset.i] }); else if (e.target.closest(".nm-x")) end({ again: true }); });
+    document.addEventListener("keydown", key, true); document.body.append(b); b.querySelector(".nm-x").focus();
+  });
+  const K = "hr.names.v1";
+  window.HR_NAMES = { all: () => { try { return JSON.parse(localStorage.getItem(K) || "{}"); } catch (e) { return {}; } },
+    learn: (words) => { try { const a = window.HR_NAMES.all(); words.forEach((w) => { a[w] = (a[w] || 0) + 1; }); localStorage.setItem(K, JSON.stringify(a)); } catch (e) {} } };
+})();
 </script><style id="hrConnCss">/* ===== v93: blue top bar, tabs joined to the page (design 3) ===== */
 html.ux.cn-on{--cn-bg:#123F8F;--cn-page:#E6EEFB}
 html.ux.cn-on[data-theme=dark]{--cn-bg:#17325E;--cn-page:#111b2b}
@@ -31536,7 +31597,7 @@ html.ux.cn-on[data-theme=dark] .cn-foot{border-color:#2a3d5e}
   new MutationObserver(()=>setTimeout(()=>{const top=$("uxTop");if(top&&top.dataset.cn)menus(top)},60)).observe(document.documentElement,{attributes:true,attributeFilter:["data-ui"]});
   window.addEventListener("resize",()=>{clearTimeout(ctx._t);ctx._t=setTimeout(ctx,700)});
 })();
-</script><style id="hrVerCss">.ux-brand{position:relative}.hr-ver{position:absolute;top:0;right:100%;margin:0 8px 0 0;direction:ltr;border:0;background:none;color:rgba(255,255,255,.45);font:600 10px/1 inherit;font-family:inherit;padding:2px 0;cursor:pointer;white-space:nowrap;width:max-content;letter-spacing:.2px}.hr-ver:hover{color:rgba(255,255,255,.85)}.hr-ver:focus-visible{outline:1px solid #fff;outline-offset:2px;color:#fff}.hr-ver.busy{color:rgba(255,255,255,.85);cursor:progress}html.hrm .hr-ver{font-size:9px;top:100%;right:0;margin:1px 0 0}</style><script>window.HR_VER="93.24";window.HR_VERDATE="2026-12-23";</script><script id="hrVerJs">/* v93: the update number on the main screen, under the logo, so each member sees which update they are on. A click looks for a newer one. */
+</script><style id="hrVerCss">.ux-brand{position:relative}.hr-ver{position:absolute;top:0;right:100%;margin:0 8px 0 0;direction:ltr;border:0;background:none;color:rgba(255,255,255,.45);font:600 10px/1 inherit;font-family:inherit;padding:2px 0;cursor:pointer;white-space:nowrap;width:max-content;letter-spacing:.2px}.hr-ver:hover{color:rgba(255,255,255,.85)}.hr-ver:focus-visible{outline:1px solid #fff;outline-offset:2px;color:#fff}.hr-ver.busy{color:rgba(255,255,255,.85);cursor:progress}html.hrm .hr-ver{font-size:9px;top:100%;right:0;margin:1px 0 0}</style><script>window.HR_VER="93.26";window.HR_VERDATE="2026-12-23";</script><script id="hrVerJs">/* v93: the update number on the main screen, under the logo, so each member sees which update they are on. A click looks for a newer one. */
 (function () {
   const V = String(window.HR_VER || ""), D = String(window.HR_VERDATE || "");
   if (!V) return;
