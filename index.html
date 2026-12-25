@@ -46,7 +46,7 @@ html.hrm #hrUpdPill{top:auto;bottom:16px;left:50%;transform:translateX(-50%);bac
    when a newer version is uploaded, a notice offers «تحديث الآن». Data stays in this browser as before. */
 (function () {
   "use strict";
-  window.HR_BUILD = "93.1a6271";
+  window.HR_BUILD = "93.941ffd";
   if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
   let want = false;
   /* v93: the notice is a window in the middle of the screen with what is new; the list is written in the new version's sw.js */
@@ -31446,25 +31446,26 @@ html[data-theme=dark] #hrNm .nm-c,html.dark #hrNm .nm-c{background:#16223A;color
     learn: (words) => { try { const a = window.HR_NAMES.all(); words.forEach((w) => { a[w] = (a[w] || 0) + 1; }); localStorage.setItem(K, JSON.stringify(a)); } catch (e) {} } };
 })();
 </script><script id="hrXmJs">/* v93.27: holiday lights on the top bar until 7 January 2027, then nothing of this runs. Decoration only: it takes no clicks (but its own small button),
-   sits under the page menus, moves by opacity and transform only so that it stays light, and stands still where the device asks for less motion. */
+   sits under the page menus, moves by opacity and transform only so that it stays light. It moves also where Windows animation effects are off (many office laptops, and the owner asked
+   for it): the motion is slow and small, and the button × stops it for whoever prefers a still page. */
 (function () {
   if (Date.now() >= new Date(2027, 0, 8).getTime()) return;
   const K = "hr.xmas.off", off = () => { try { return localStorage.getItem(K) === "1"; } catch (e) { return false; } }, en = () => document.documentElement.lang === "en";
   const css = document.createElement("style"); css.id = "hrXmCss"; css.textContent = `.xm{pointer-events:none!important;direction:ltr}
-.xm-in{position:absolute!important;inset:0;overflow:hidden;z-index:1!important}.xm-in i{position:absolute;left:0;right:0;top:-160px;bottom:0;animation:xmF linear infinite;will-change:transform}
+.xm-in{position:absolute!important;inset:0;overflow:hidden;z-index:1!important}.xm-in i{position:absolute;left:0;right:0;top:-160px;bottom:0;animation:xmF var(--t,11s) linear infinite!important;will-change:transform}
 @keyframes xmF{to{transform:translate3d(0,160px,0)}}
-.xm-sl{position:absolute;left:0;top:50px;width:190px;height:40px;animation:xmS 30s linear infinite;will-change:transform}
+.xm-sl{position:absolute;left:0;top:50px;width:190px;height:40px;animation:xmS 30s linear infinite!important;will-change:transform}
 @keyframes xmS{0%{transform:translate3d(100vw,0,0)}15%{transform:translate3d(70vw,-8px,0)}32%{transform:translate3d(32vw,5px,0)}50%,100%{transform:translate3d(-200px,-6px,0)}}
 .xm-rp{position:absolute!important;left:0;right:0;top:100%;height:52px;overflow:hidden;z-index:1!important}.xm-rp svg{position:absolute;left:0;top:0;width:100%;height:52px;display:block}
-.xm-rp .g{animation:xmG 5s ease-in-out infinite;will-change:opacity}@keyframes xmG{0%,100%{opacity:1}42%{opacity:.92}55%{opacity:.12}66%{opacity:.3}78%{opacity:1}}
-.xm-rp .w{transform-box:view-box;transform-origin:0 0;animation:xmW 5s ease-in-out infinite}.xm-rp .w.r{transform-origin:100% 0}@keyframes xmW{0%,100%{transform:rotate(-1.600deg)}50%{transform:rotate(1.600deg)}}
+.xm-rp .g{animation:xmG var(--t,5s) ease-in-out var(--d,0s) infinite!important;will-change:opacity}@keyframes xmG{0%,100%{opacity:1}42%{opacity:.92}55%{opacity:.12}66%{opacity:.3}78%{opacity:1}}
+.xm-rp .w{transform-box:view-box;transform-origin:0 0;animation:xmW 5s ease-in-out infinite!important}.xm-rp .w.r{transform-origin:100% 0}@keyframes xmW{0%,100%{transform:rotate(-1.600deg)}50%{transform:rotate(1.600deg)}}
 .xm-hat{position:absolute!important;z-index:3!important;width:30px;height:21px}
-.xm-man{position:fixed;left:4px;bottom:4px;width:92px;height:146px;z-index:850}.xm-man svg{width:100%;height:100%;display:block;overflow:visible}.xm-man .a{transform-box:fill-box;transform-origin:0 100%;animation:xmA 1.5s ease-in-out infinite}
+.xm-man{position:fixed;left:4px;bottom:4px;width:92px;height:146px;z-index:850}.xm-man svg{width:100%;height:100%;display:block;overflow:visible}.xm-man .a{transform-box:fill-box;transform-origin:0 100%;animation:xmA 1.5s ease-in-out infinite!important}
 @keyframes xmA{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(20deg)}}
 #hrXmB{position:fixed;left:8px;bottom:8px;z-index:851;width:30px!important;height:30px!important;min-width:0!important;min-height:0!important;padding:0!important;border-radius:50%;border:1px solid #C5D6F0;background:#fff;color:#1E5BC6;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(10,30,70,.16)}
 #hrXmB.m{left:70px;bottom:118px;width:24px!important;height:24px!important;color:#475569}#hrXmB svg{width:16px;height:16px}#hrXmB:hover{background:#EAF2FF}#hrXmB:focus-visible{outline:3px solid #8FB8FF;outline-offset:2px}
 html.hrm #hrXmB{bottom:calc(84px + env(safe-area-inset-bottom,0px))}html.hrm .xm-man,html.hrm .xm-sl{display:none}html.hrm .xm-rp{height:40px}
-@media print{.xm,#hrXmB{display:none!important}}@media (prefers-reduced-motion:reduce){.xm *{animation:none!important}.xm-sl{display:none}}`;
+@media print{.xm,#hrXmB{display:none!important}}`;
   let seed = 77; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const COL = ["#FF3B3B", "#FFB627", "#25C063", "#3D8BFF", "#FF6FB1"], BULB = "M-1.7 4.2C-2.3 6.6-1.9 9.4 0 12.6 1.9 9.4 2.3 6.600 1.700 4.200Z", el = (c, h) => { const d = document.createElement("div"); d.className = "xm " + c; d.setAttribute("aria-hidden", "true"); d.innerHTML = h; return d; };
   const hat = '<path d="M-17 0C-14-17-2-27 13-24 20-22 25-15 25-8 19-13 13-12 16 0Z" fill="#DE2F37"/><rect x="-20" y="-4" width="39" height="9" rx="4.500" fill="#fff"/><circle cx="25" cy="-6" r="5" fill="#fff"/>';
@@ -31486,11 +31487,11 @@ html.hrm #hrXmB{bottom:calc(84px + env(safe-area-inset-bottom,0px))}html.hrm .xm
     const defs = "<defs>" + COL.map((h, i) => `<radialGradient id="xmh${i}"><stop offset="0" stop-color="${h}" stop-opacity=".5"/><stop offset=".35" stop-color="${h}" stop-opacity=".2"/><stop offset="1" stop-color="${h}" stop-opacity="0"/></radialGradient><radialGradient id="xmk${i}"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".5" stop-color="${h}" stop-opacity=".5"/><stop offset="1" stop-color="${h}" stop-opacity="0"/></radialGradient><linearGradient id="xmb${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#FFF6DC"/><stop offset="1" stop-color="${h}"/></linearGradient>`).join("") + "</defs>";
     const f = W < 700 ? 0.42 : 0.6;
     return `<svg ${box}>${defs}<path d="${line(0, 3)}" stroke="#0C2B66" stroke-width="2.200" fill="none" opacity=".09"/><path d="${line(-1, 0)}" stroke="#142E22" stroke-width="1.150" fill="none"/><path d="${line(1, 0)}" stroke="#2F5B45" stroke-width="1" fill="none"/>${base}</svg>`
-      + G.map((g, i) => `<svg class="g" ${box} style="animation-duration:${(4.2 + i * 0.63).toFixed(2)}s;animation-delay:-${(i * 1.37).toFixed(2)}s">${g}</svg>`).join("")
+      + G.map((g, i) => `<svg class="g" ${box} style="--t:${(4.2 + i * 0.63).toFixed(2)}s;--d:-${(i * 1.37).toFixed(2)}s">${g}</svg>`).join("")
       + `<svg ${box}><g class="w"><g transform="scale(${f})">${pine()}</g></g><g class="w r"><g transform="translate(${W} 0) scale(${-f} ${f})">${pine()}</g></g></svg>`;
   }
   function sky() {
-    let h = ""; for (const [n, r, t, o] of [[7, 1.1, 15, 0.55], [6, 1.6, 11, 0.7], [4, 2.1, 8, 0.8]]) { let c = ""; for (let i = 0; i < n; i++) c += `<circle cx="${(R() * 330 + 5).toFixed(0)}" cy="${(R() * 150 + 5).toFixed(0)}" r="${(r * (0.8 + R() * 0.4)).toFixed(1)}" fill="white" fill-opacity="${o}"/>`; const s = 340 - n * 9; h += `<i style="animation-duration:${t}s;background:url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="160">${c}</svg>`)}') ${n * 31}px 0/${s}px 160px"></i>`; }
+    let h = ""; for (const [n, r, t, o] of [[7, 1.1, 15, 0.55], [6, 1.6, 11, 0.7], [4, 2.1, 8, 0.8]]) { let c = ""; for (let i = 0; i < n; i++) c += `<circle cx="${(R() * 330 + 5).toFixed(0)}" cy="${(R() * 150 + 5).toFixed(0)}" r="${(r * (0.8 + R() * 0.4)).toFixed(1)}" fill="white" fill-opacity="${o}"/>`; const s = 340 - n * 9; h += `<i style="--t:${t}s;background:url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="160">${c}</svg>`)}') ${n * 31}px 0/${s}px 160px"></i>`; }
     const deer = (x) => `<g transform="translate(${x} 0)"><path d="M4 8h17l5-8 7 2-1 4-5 1-3 8H7Z"/><path d="M6 13l-5 9M10 14l-2 9M19 14l6 7M22 12l8 5M29 0l-1-7M29-4l5-4M27-3l-5-4" stroke="#fff" stroke-width="1.800" fill="none" stroke-linecap="round"/></g>`;
     return h + `<svg class="xm-sl" viewBox="0 -18 190 44"><g fill="#fff" transform="translate(186 0) scale(-1 1)">${deer(140)}${deer(96)}<path d="M150 9H56" stroke="#fff" stroke-width="1.300"/><path d="M4-3q2 17 16 17h30q9-2 8-13h-7q-2 6-10 5Q24 6 20-3Z"/><path d="M8 21h48q8 0 8-6M20 14v7M44 14v7" stroke="#fff" stroke-width="2" fill="none"/><path d="M7-4c-4-9 6-14 12-9 3 3 2 7 0 10Z"/><circle cx="38" cy="-8" r="5"/><path d="M30 5q0-9 8-9t9 9ZM33-10q3-9 12-6-3 1-3 6Z"/></g></svg>`;
   }
@@ -31665,7 +31666,7 @@ html.ux.cn-on[data-theme=dark] .cn-foot{border-color:#2a3d5e}
   new MutationObserver(()=>setTimeout(()=>{const top=$("uxTop");if(top&&top.dataset.cn)menus(top)},60)).observe(document.documentElement,{attributes:true,attributeFilter:["data-ui"]});
   window.addEventListener("resize",()=>{clearTimeout(ctx._t);ctx._t=setTimeout(ctx,700)});
 })();
-</script><style id="hrVerCss">.ux-brand{position:relative}.hr-ver{position:absolute;top:0;right:100%;margin:0 8px 0 0;direction:ltr;border:0;background:none;color:rgba(255,255,255,.45);font:600 10px/1 inherit;font-family:inherit;padding:2px 0;cursor:pointer;white-space:nowrap;width:max-content;letter-spacing:.2px}.hr-ver:hover{color:rgba(255,255,255,.85)}.hr-ver:focus-visible{outline:1px solid #fff;outline-offset:2px;color:#fff}.hr-ver.busy{color:rgba(255,255,255,.85);cursor:progress}html.hrm .hr-ver{font-size:9px;top:100%;right:0;margin:1px 0 0}</style><script>window.HR_VER="93.27";window.HR_VERDATE="2026-12-25";</script><script id="hrVerJs">/* v93: the update number on the main screen, under the logo, so each member sees which update they are on. A click looks for a newer one. */
+</script><style id="hrVerCss">.ux-brand{position:relative}.hr-ver{position:absolute;top:0;right:100%;margin:0 8px 0 0;direction:ltr;border:0;background:none;color:rgba(255,255,255,.45);font:600 10px/1 inherit;font-family:inherit;padding:2px 0;cursor:pointer;white-space:nowrap;width:max-content;letter-spacing:.2px}.hr-ver:hover{color:rgba(255,255,255,.85)}.hr-ver:focus-visible{outline:1px solid #fff;outline-offset:2px;color:#fff}.hr-ver.busy{color:rgba(255,255,255,.85);cursor:progress}html.hrm .hr-ver{font-size:9px;top:100%;right:0;margin:1px 0 0}</style><script>window.HR_VER="93.28";window.HR_VERDATE="2026-12-25";</script><script id="hrVerJs">/* v93: the update number on the main screen, under the logo, so each member sees which update they are on. A click looks for a newer one. */
 (function () {
   const V = String(window.HR_VER || ""), D = String(window.HR_VERDATE || "");
   if (!V) return;
