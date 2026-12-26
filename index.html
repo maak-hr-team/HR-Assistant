@@ -41,12 +41,45 @@ html.hrm #hrUpdPill{top:auto;bottom:16px;left:50%;transform:translateX(-50%);bac
 .tm-x.stop{border-color:#F3C7C7;color:#B91C1C}.tm-x.on{border-color:#BFD3F2;color:#1E5BC6;background:#EEF3FB}
 .tm-x:hover{filter:brightness(.96)}
 .tm-t td.tm-old{color:#9A6700;font-weight:700}
-
+#hrKept{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:2147479000;background:#E7F8EF;color:#0F5B36;border:1px solid #A9E2C4;border-radius:99px;padding:8px 20px;font:700 14px "Cairo",sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.12);max-width:92vw}
+#hrUpd{max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:thin}#hrUpd>*{flex-shrink:0}
 </style><script id="hrPwaJs">/* v83: the system served from a link. A service worker keeps every file on the laptop, so it opens without internet;
    when a newer version is uploaded, a notice offers «تحديث الآن». Data stays in this browser as before. */
 (function () {
   "use strict";
-  window.HR_BUILD = "93.e36a8d";
+  window.HR_BUILD = "93.278b1b";
+  /* hr-keep: what someone is doing is put aside just before an update and put back after it: the contract page (both kinds, with the card photo), the letter page, and the note box. It stays on this laptop
+     (IndexedDB, one record for each open tab), is deleted as soon as it is put back, and never holds a password. */
+  window.HR_KEEP = (function () {
+    const F = "hr.keep.v1", ROOT = "#ct,#panel-letter,#notifPanel", hand = new Set(), $ = (i) => document.getElementById(i), vis = (e) => !!(e && e.isConnected && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden");
+    const db = () => new Promise((res, rej) => { const r = indexedDB.open("hr-keep", 1); r.onupgradeneeded = () => r.result.createObjectStore("k"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const op = async (mode, f) => { const d = await db(); try { return await new Promise((res, rej) => { const t = d.transaction("k", mode), q = f(t.objectStore("k")); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }); } finally { d.close(); } };
+    const fields = () => [...document.querySelectorAll(ROOT)].flatMap((r) => [...r.querySelectorAll("input,textarea,select")]).filter((e) => !/^(file|password|hidden|search|button|submit)$/.test(e.type) && (e.id || (e.type === "radio" && e.name)));
+    const key = (e) => e.type === "radio" ? "r:" + e.name + ":" + e.value : e.id;
+    const read = () => { const o = {}; for (const e of fields()) o[key(e)] = /^(radio|checkbox)$/.test(e.type) ? e.checked : e.value; return o; };
+    function write(o) { let n = 0; for (let pass = 0; pass < 3; pass++) for (const e of fields()) { const k = key(e); if (!(k in o)) continue; if (/^(radio|checkbox)$/.test(e.type)) { if (e.checked !== o[k] && (e.type === "checkbox" || o[k])) { e.click(); n++; } continue; } if (e.value === o[k]) continue; e.value = o[k]; if (e.value !== o[k]) continue; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); n++; } return n; }
+    async function save() {
+      const d = { at: Date.now(), id: Math.random().toString(36).slice(2), y: scrollY, f: read(), base: base0, ct: window.CT_KEEP ? window.CT_KEEP.get() : null, j: null, pron: null };
+      try { d.j = JSON.parse(JSON.stringify((window.CT_JL && window.CT_JL.state) || null)); } catch (e) {} try { const p = document.querySelector("#panel-letter [data-pron].on,#panel-letter [data-pron][aria-pressed=true]"); d.pron = p && p.dataset.pron; } catch (e) {}
+      try { await op("readwrite", (s) => s.put(d, d.id)); sessionStorage.setItem(F, d.id); } catch (e) { try { sessionStorage.setItem(F, JSON.stringify(Object.assign({}, d, { ct: d.ct && Object.assign({}, d.ct, { images: {} }) }))); } catch (e2) {} }
+    }
+    async function restore() {
+      let f = null; try { f = sessionStorage.getItem(F); sessionStorage.removeItem(F); } catch (e) {}
+      let d = null; try { d = f && f[0] === "{" ? JSON.parse(f) : await op("readonly", (s) => s.get(f || "-")); } catch (e) {}
+      const tidy = async () => { try { await op("readwrite", (s) => { if (f) s.delete(f); const q = s.openCursor(); q.onsuccess = () => { const c = q.result; if (c) { if (Date.now() - (c.value.at || 0) > 3600000) c.delete(); c.continue(); } }; return q; }); } catch (e) {} };
+      if (!d) { await tidy(); return false; }
+      let some = false; try { if (d.ct && window.CT_KEEP) some = window.CT_KEEP.put(d.ct) || some; const pr = d.pron && document.querySelector('#panel-letter [data-pron="' + d.pron + '"]'); some = write(d.f) > 0 || some; if (pr && !(pr.classList.contains("on") || pr.getAttribute("aria-pressed") === "true")) pr.click(); if (d.j && window.CT_JL && d.f["ct-nid"]) { Object.assign(window.CT_JL.state, d.j); window.CT_JL.check(); write(d.f); } } catch (e) {}
+      await tidy();
+      if (some) { if (d.y) setTimeout(() => scrollTo(0, d.y), 300); tell(); } return some;
+    }
+    function tell() { const w = setInterval(() => { if (document.documentElement.classList.contains("hr-locked") || !document.body) return; clearInterval(w); const m = document.createElement("div"); m.id = "hrKept"; m.dir = "rtl"; m.setAttribute("role", "status"); m.textContent = "تم التحديث، وما كنت تعمل عليه موجود كما هو"; document.body.append(m); setTimeout(() => m.remove(), 7000); }, 400); }
+    /* a form elsewhere (a window for a joiner, a candidate, a setting...) that someone has typed in and not saved: the update waits for it */
+    const typed = (e) => { const t = e.target; if (e.isTrusted && t && /^(INPUT|TEXTAREA)$/.test(t.tagName) && !/^(search|checkbox|radio|file|range|password)$/.test(t.type) && !t.closest(ROOT + ",#uxTop,#hrLock,#hrUpdVeil") && !/search|find|بحث|ابحث/i.test((t.id || "") + (t.placeholder || "") + (t.className || ""))) hand.add(t); };
+    const open = () => { for (const t of hand) if (!vis(t) || !String(t.value || "").trim()) hand.delete(t); return hand.size > 0; };
+    let base0 = 0; window.addEventListener("load", () => setTimeout(restore, 1500));
+    return { save, restore, typed, open };
+  })();
+
   if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
   let want = false;
   /* v93: the notice is a window in the middle of the screen with what is new; the list is written in the new version's sw.js */
@@ -57,75 +90,83 @@ html.hrm #hrUpdPill{top:auto;bottom:16px;left:50%;transform:translateX(-50%);bac
       catch (e) { res(null); }
     });
   }
-  /* v93: a gentle but firm update. The window may be put off for an hour, up to 3 times; meanwhile a small mark stays in the top bar.
-     After 3 times only «تحديث الآن» is left. It never opens while someone is typing. */
-  const SK = "hr.upd.snooze.v1", MAXS = 3, HOUR = 60 * 60000;
+  /* v93.34: the update is not optional. When a newer version has arrived (it downloads by itself while there is internet), a window with what is new opens with one button, «تحديث الآن», and after 60 seconds
+     the update starts by itself. It waits while the screen is locked, while someone is typing, while a card is being read, and while a form is open in a window. What is on the contract and letter pages is kept
+     (keep.js: hr-keep) and put back after the update. Without internet the system works as before. sw.js activates a new version at once, so a page that was closed opens on the new version next time. */
+  const SK = "hr.upd.snooze.v1", SEEN = "hr.upd.seen.v1", GRACE = 60;
   const UP = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>';
-  const rd = () => { try { return JSON.parse(localStorage.getItem(SK) || "{}") || {}; } catch (e) { return {}; } };
-  const wr = (o) => { try { localStorage.setItem(SK, JSON.stringify(o)); } catch (e) {} };
-  let shown = false, cur = null, ver = "", notes = null, lastKey = 0, wake = 0;
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
+  let shown = false, cur = null, notes = null, lastKey = 0, wake = 0, tick = 0;
   document.addEventListener("keydown", () => { lastKey = Date.now(); }, true);
-  document.addEventListener("input", () => { lastKey = Date.now(); }, true);
-  function typing() {
-    const a = document.activeElement;
-    const field = a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && !(a.type && /^(button|submit|checkbox|radio|file)$/.test(a.type));
-    return field && Date.now() - lastKey < 20000;
+  document.addEventListener("input", (e) => { lastKey = Date.now(); if (window.HR_KEEP) window.HR_KEEP.typed(e); }, true);
+  /* the pages ask "leave?" while a contract is not registered yet; an update brings everything back, so it is not asked then (their saving on leaving still runs) */
+  window.addEventListener("beforeunload", (e) => { if (!want) return; e.preventDefault = () => {}; try { Object.defineProperty(e, "returnValue", { configurable: true, get: () => undefined, set: () => {} }); } catch (x) {} }, true);
+  const vis = (e) => !!(e && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden");
+  /* why the window must wait now: "" when it may open */
+  function hold() {
+    const d = document.documentElement, top = document.getElementById("uxTop");
+    if (d.classList.contains("hr-locked") || !vis(top)) return "lock";
+    const r = top.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(20, r.height / 2)); if (hit && !top.contains(hit) && hit.closest("#splash,#hrCheerVeil")) return "lock";
+    if (Date.now() - lastKey < 20000) return "typing";
+    if (vis(document.getElementById("ct-bar")) || [...document.querySelectorAll("button")].some((b) => /^\s*جار[ٍي]/.test(b.textContent || "") && vis(b))) return "busy";
+    if (window.HR_KEEP && window.HR_KEEP.open()) return "form";
+    return "";
   }
-  function doUpdate(v) {
-    want = true; wr({});
+  async function doUpdate(v) {
+    if (want) return; want = true; clearInterval(tick); ls(SK, "{}"); if (notes && notes.v) ls(SEEN, notes.v);
     const p = document.getElementById("hrUpdPill"); if (p) p.remove();
     if (v) { const box = v.querySelector("#hrUpd"); box.classList.add("busy"); v.querySelector("h3").textContent = "جارٍ التحديث…"; const h = v.querySelector(".u-hint"); if (h) h.textContent = "لا تغلق الصفحة، ستُفتح تلقائيًا بعد ثوانٍ."; }
-    try { cur.postMessage("skip"); } catch (e) {} setTimeout(() => location.reload(), 8000);
+    try { if (window.HR_KEEP) await Promise.race([window.HR_KEEP.save(), new Promise((r) => setTimeout(r, 4000))]); } catch (e) {}
+    if (!cur || cur.state === "activated") { setTimeout(() => location.reload(), v ? 700 : 100); return; }
+    go2 = true; try { cur.postMessage("skip"); } catch (e) {} setTimeout(() => location.reload(), 8000);
   }
-  function pill() {
-    if (document.getElementById("hrUpdPill") || !document.body) return;
-    const b = document.createElement("button"); b.type = "button"; b.id = "hrUpdPill"; b.dir = "rtl";
-    b.innerHTML = '<span class="dot" aria-hidden="true"></span><span>إصدار جديد متاح</span><b>تحديث</b>';
-    b.setAttribute("aria-label", "إصدار جديد متاح، اضغط للتحديث");
-    b.onclick = () => doUpdate(null);
-    document.body.appendChild(b);
+  let go2 = false;
+  function pill(t) {
+    let b = document.getElementById("hrUpdPill"); const say = t === "form" ? "احفظ ما تكتبه ليبدأ التحديث" : "إصدار جديد متاح";
+    if (!b) { if (!document.body) return; b = document.createElement("button"); b.type = "button"; b.id = "hrUpdPill"; b.dir = "rtl"; b.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="t"></span><b>تحديث</b>'; b.onclick = () => { if (window.HR_KEEP && window.HR_KEEP.open()) { pill("form"); return; } if (hold() === "busy") return; doUpdate(null); }; document.body.appendChild(b); }
+    const s = b.querySelector(".t"); if (s.textContent !== say) { s.textContent = say; b.setAttribute("aria-label", say); }
   }
+  const box = (n, title, msg, btn, hint) => {
+    const items = (n && Array.isArray(n.items) ? n.items : []).slice(0, 6), v = document.createElement("div"); v.id = "hrUpdVeil"; v.dir = "rtl"; v.dataset.noclose = "1";
+    v.innerHTML = '<div id="hrUpd" role="dialog" aria-modal="true" aria-labelledby="hrUpdT"><span class="u-ring">' + UP + '</span><h3 id="hrUpdT">' + title + '</h3>'
+      + (n && n.v ? '<span class="u-v">الإصدار ' + esc(n.v) + '</span>' : '')
+      + (items.length ? '<ul>' + items.map((t) => '<li><i aria-hidden="true"></i><span>' + esc(t) + '</span></li>').join("") + '</ul>' : '')
+      + (n && n.note ? '<p class="u-note">' + esc(n.note) + '</p>' : '') + (msg ? '<p class="u-msg">' + msg + '</p>' : '')
+      + '<div class="u-bt"><button type="button" class="u-go">' + btn + '</button></div><div class="u-bar" aria-hidden="true"><i></i></div><p class="u-hint">' + (hint || "") + '</p></div>';
+    document.body.appendChild(v); setTimeout(() => { try { v.querySelector(".u-go").focus(); } catch (e) {} }, 50); return v;
+  };
   async function banner(w) {
-    cur = w || cur; if (!cur) return;
+    cur = w || cur; if (!cur || want) return;
     if (shown || document.getElementById("hrUpdVeil")) return;
     if (!notes) notes = await notesOf(cur);
-    ver = (notes && notes.v) || "new";
-    let st = rd(); if (st.v !== ver) { st = { v: ver, n: 0, until: 0 }; wr(st); }
-    if (st.until > Date.now()) { pill(); clearTimeout(wake); wake = setTimeout(() => banner(), Math.min(st.until - Date.now() + 500, 2147483000)); return; }
-    if (typing()) { pill(); clearTimeout(wake); wake = setTimeout(() => banner(), 3000); return; }
-    shown = true;
+    if (shown || want) return;
+    const why = hold(); if (why) { if (why !== "lock") pill(why); clearTimeout(wake); wake = setTimeout(() => banner(), 2000); return; }
+    shown = true; clearTimeout(wake);
     const old = document.getElementById("hrUpdPill"); if (old) old.remove();
-    const final = st.n >= MAXS, left = MAXS - st.n;
-    const items = (notes && Array.isArray(notes.items) ? notes.items : []).slice(0, 6);
-    const v = document.createElement("div"); v.id = "hrUpdVeil"; v.dir = "rtl";
-    v.innerHTML = '<div id="hrUpd" class="' + (final ? "u-final" : "") + '" role="dialog" aria-modal="true" aria-labelledby="hrUpdT">'
-      + '<span class="u-ring">' + UP + '</span>'
-      + '<h3 id="hrUpdT">' + (final ? "حان وقت التحديث" : "إصدار جديد من النظام") + '</h3>'
-      + (notes && notes.v ? '<span class="u-v">الإصدار ' + esc(notes.v) + '</span>' : '')
-      + (final ? '<p class="u-msg">أجّلت هذا التحديث ' + MAXS + ' مرات، وفريقك يعمل الآن على الإصدار الجديد.<br>التحديث يستغرق ثوانٍ، ولن تفقد أي بيانات.</p>'
-        : (items.length ? '<ul>' + items.map((t) => '<li><i aria-hidden="true"></i><span>' + esc(t) + '</span></li>').join("") + '</ul>' : '')
-          + (notes && notes.note ? '<p class="u-note">' + esc(notes.note) + '</p>' : ''))
-      + '<div class="u-bt"><button type="button" class="u-go">تحديث الآن</button>' + (final ? '' : '<button type="button" class="u-later">ذكّرني بعد ساعة</button>') + '</div>'
-      + '<div class="u-bar" aria-hidden="true"><i></i></div>'
-      + '<p class="u-hint">' + (final ? "بعد التحديث ستجد كل ما كنت تعمل عليه كما هو" : "يستغرق ثوانٍ، وبياناتك محفوظة" + (left > 1 ? " · يمكنك التأجيل " + (left === 2 ? "مرتين أخريين" : left + " مرات") : " · هذه آخر مرة يمكنك فيها التأجيل")) + '</p></div>';
-    (document.body || document.documentElement).appendChild(v);
-    const go = v.querySelector(".u-go"), later = v.querySelector(".u-later");
-    go.onclick = () => doUpdate(v);
-    if (later) later.onclick = () => { const s2 = rd(); s2.v = ver; s2.n = (s2.n || 0) + 1; s2.until = Date.now() + HOUR; wr(s2); v.remove(); shown = false; pill(); clearTimeout(wake); wake = setTimeout(() => banner(), HOUR + 500); };
-    v.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); if (later && !v.querySelector("#hrUpd").classList.contains("busy")) later.click(); } });
-    setTimeout(() => { try { go.focus(); } catch (e) {} }, 50);
+    const v = box(notes, "إصدار جديد من النظام", "هذا التحديث مطلوب للاستمرار في العمل.", "تحديث الآن", ""), h = v.querySelector(".u-hint"), end = Date.now() + GRACE * 1000;
+    const say = () => { const n = Math.max(0, Math.ceil((end - Date.now()) / 1000)); h.innerHTML = 'يبدأ التحديث تلقائيًا خلال <b style="display:inline-block;min-width:1.6em;text-align:center">' + n + '</b> ثانية، وما كتبته محفوظ'; if (n <= 0) doUpdate(v); }; say(); tick = setInterval(say, 500);
+    v.querySelector(".u-go").onclick = () => doUpdate(v);
   }
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (want) location.reload(); });
+  /* a laptop that moved to this version by itself (the page had been closed) sees once what is new */
+  async function whatsNew(reg) {
+    const a = reg.active; if (!a) return; const n = await notesOf(a); if (!n || !n.v || !n.b || n.b !== window.HR_BUILD) return;
+    const seen = ls(SEEN), sn = ls(SK); if (seen === n.v) return; const used = seen || sn || ls("hr.use.v1");
+    if (!used || (!seen && sn === "{}")) { ls(SEEN, n.v); return; }
+    const t = setInterval(() => { if (shown || want) { clearInterval(t); return; } if (hold() || document.querySelector(".hr-dfn")) return; clearInterval(t); ls(SEEN, n.v); const v = box(n, "تم تحديث النظام", "", "متابعة", "كل بياناتك موجودة كما هي"); v.querySelector(".u-go").onclick = () => { v.remove(); if (cur) banner(); }; }, 1500);
+  }
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (want && go2) location.reload(); });
   window.addEventListener("load", () => {
+    const first = !navigator.serviceWorker.controller;
     navigator.serviceWorker.register("sw.js").then((reg) => {
+      if (!first) whatsNew(reg); else navigator.serviceWorker.ready.then((r) => notesOf(r.active)).then((n) => { if (n && n.v) ls(SEEN, n.v); }).catch(() => {});   /* a new laptop has nothing to be told */
       if (reg.waiting && navigator.serviceWorker.controller) banner(reg.waiting);
-      reg.addEventListener("updatefound", () => {
-        const w = reg.installing; if (!w) return;
-        w.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) banner(w); });
-      });
+      const watch = (w) => { if (!w) return; const fresh = !reg.active; const f = () => { if ((w.state === "installed" || w.state === "activated") && !fresh) banner(w); }; w.addEventListener("statechange", f); f(); };
+      reg.addEventListener("updatefound", () => watch(reg.installing)); if (reg.installing) watch(reg.installing);
+      /* this page is older than the version already on the laptop (another tab brought it) */
+      const older = async () => { const a = reg.active; if (!a || cur) return; const n = await notesOf(a); if (n && n.b && n.b !== window.HR_BUILD) { notes = n; banner(a); } };
       /* anyone on the internet hears of a new version within minutes: every 10 minutes, on coming back to the page, and as soon as the connection returns */
-      const look = () => { if (navigator.onLine) reg.update().catch(() => {}); if (reg.waiting && navigator.serviceWorker.controller) banner(reg.waiting); };
-      setInterval(look, 10 * 60000);
+      const look = () => { if (navigator.onLine) reg.update().catch(() => {}); if (reg.waiting && navigator.serviceWorker.controller) banner(reg.waiting); else older(); };
+      setTimeout(older, 3000); setInterval(look, 10 * 60000);
       document.addEventListener("visibilitychange", () => { if (!document.hidden) look(); });
       window.addEventListener("online", () => setTimeout(look, 1500));
     }).catch(() => {});
@@ -136,7 +177,7 @@ html.hrm #hrUpdPill{top:auto;bottom:16px;left:50%;transform:translateX(-50%);bac
     const back = (t) => { set(t, false); setTimeout(() => set("تحديث النظام", false), 4000); };
     if (!navigator.onLine) { back("لا يوجد اتصال بالإنترنت"); return; }
     set("جارٍ البحث عن تحديث…", true);
-    const go = (w) => { want = true; set("جارٍ التحديث…", true); w.postMessage("skip"); setTimeout(() => location.reload(), 8000); };
+    const go = async (w) => { cur = w; if (!notes) notes = await notesOf(w); set("جارٍ التحديث…", true); doUpdate(null); };
     navigator.serviceWorker.getRegistration().then((reg) => {
       if (!reg) { location.reload(); return; }
       if (reg.waiting) { go(reg.waiting); return; }
@@ -14781,6 +14822,15 @@ function setMode(mode) {
   render();
 }
 document.querySelectorAll("#ct .modebtn").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.to)));
+window.CT_KEEP = {
+  get() { const m = document.querySelector("#ct .wrap").dataset.app; saveCard(m); return { mode: m, cards: Object.assign({}, cardState) }; },
+  put(d) {
+    if (d.mode && d.mode !== document.querySelector("#ct .wrap").dataset.app) setMode(d.mode);
+    for (const k in d.cards) cardState[k] = Object.assign({ name: "", nid: "", address: "", images: [], status: ["", "status"] }, d.cards[k]);
+    loadCard(d.mode); render(); ["name", "nid", "address"].forEach((id) => { if ($(id).value) { $(id).dispatchEvent(new Event("input", { bubbles: true })); $(id).dispatchEvent(new Event("change", { bubbles: true })); } });
+    return Object.values(d.cards).some((c) => c && (c.name || c.nid || c.address || (c.images || []).length));
+  },
+};
 
 /* ---------- employees sheet ---------- */
 let employees = [], sheetInfo = null, matched = null;
@@ -31748,7 +31798,7 @@ html.ux.cn-on[data-theme=dark] .cn-foot{border-color:#2a3d5e}
   new MutationObserver(()=>setTimeout(()=>{const top=$("uxTop");if(top&&top.dataset.cn)menus(top)},60)).observe(document.documentElement,{attributes:true,attributeFilter:["data-ui"]});
   window.addEventListener("resize",()=>{clearTimeout(ctx._t);ctx._t=setTimeout(ctx,700)});
 })();
-</script><style id="hrVerCss">.ux-brand{position:relative}.hr-ver{position:absolute;top:0;right:100%;margin:0 8px 0 0;direction:ltr;border:0;background:none;color:rgba(255,255,255,.45);font:600 10px/1 inherit;font-family:inherit;padding:2px 0;cursor:pointer;white-space:nowrap;width:max-content;letter-spacing:.2px}.hr-ver:hover{color:rgba(255,255,255,.85)}.hr-ver:focus-visible{outline:1px solid #fff;outline-offset:2px;color:#fff}.hr-ver.busy{color:rgba(255,255,255,.85);cursor:progress}html.hrm .hr-ver{font-size:9px;top:100%;right:0;margin:1px 0 0}</style><script>window.HR_VER="93.33";window.HR_VERDATE="2026-12-25";</script><script id="hrVerJs">/* v93: the update number on the main screen, under the logo, so each member sees which update they are on. A click looks for a newer one. */
+</script><style id="hrVerCss">.ux-brand{position:relative}.hr-ver{position:absolute;top:0;right:100%;margin:0 8px 0 0;direction:ltr;border:0;background:none;color:rgba(255,255,255,.45);font:600 10px/1 inherit;font-family:inherit;padding:2px 0;cursor:pointer;white-space:nowrap;width:max-content;letter-spacing:.2px}.hr-ver:hover{color:rgba(255,255,255,.85)}.hr-ver:focus-visible{outline:1px solid #fff;outline-offset:2px;color:#fff}.hr-ver.busy{color:rgba(255,255,255,.85);cursor:progress}html.hrm .hr-ver{font-size:9px;top:100%;right:0;margin:1px 0 0}</style><script>window.HR_VER="93.34";window.HR_VERDATE="2026-12-26";</script><script id="hrVerJs">/* v93: the update number on the main screen, under the logo, so each member sees which update they are on. A click looks for a newer one. */
 (function () {
   const V = String(window.HR_VER || ""), D = String(window.HR_VERDATE || "");
   if (!V) return;
