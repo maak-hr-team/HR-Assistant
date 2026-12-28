@@ -47,7 +47,7 @@ html.hrm #hrUpdPill{top:auto;bottom:16px;left:50%;transform:translateX(-50%);bac
    when a newer version is uploaded, a notice offers «تحديث الآن». Data stays in this browser as before. */
 (function () {
   "use strict";
-  window.HR_BUILD = "93.77c744";
+  window.HR_BUILD = "93.fb98b7";
   /* hr-keep: what someone is doing is put aside just before an update and put back after it: the contract page (both kinds, with the card photo), the letter page, and the note box. It stays on this laptop
      (IndexedDB, one record for each open tab), is deleted as soon as it is put back, and never holds a password. */
   window.HR_KEEP = (function () {
@@ -20511,8 +20511,8 @@ window.HC_HERO=function(){try{if(document.querySelector(".app").dataset.tab==="h
       if (ad) {
         const x = NOLV.term.concat(NOLV.abs).find((y) => y.id === ad.dataset.nlAdd); if (!x) return;
         m.remove();
-        const emp = x.emp || { code: x.code, nid: "", name: x.name };
-        if (window.QL_PENDING) window.QL_PENDING.add(x.kind === "probation" ? "probation" : "absence", emp, x.last || "");
+        const emp = x.emp || { code: x.code, nid: "", name: x.name }, tb = document.querySelector(".app").dataset.tab, go2 = () => window.QL_PENDING && window.QL_PENDING.add(x.kind === "probation" ? "probation" : "absence", emp, x.last || "");
+        if (window.HR_NC2 && window.HR_NC2.follow) window.HR_NC2.follow(go2, true, () => { refresh(); if (NOLV.term.length + NOLV.abs.length && document.querySelector(".app").dataset.tab === tb && !$("hrNolv")) openNolv(); }); else go2();
       }
     });
   }
@@ -26866,7 +26866,7 @@ window.HR_NC2 = (function () {
     const m = $("ncIgn"); if (!m || m.dataset.mode !== "mf") return;
     if (t.closest("[data-ncmf-copy]")) { mfCopy(m); return; }
     const b = t.closest("[data-ncmf-back]");
-    if (b && m.contains(b)) { unmaster(b.dataset.ncmfBack); const N = window.HR_NC; if (N && N.refresh) N.refresh(); m.innerHTML = mfHTML(); }
+    if (b && m.contains(b)) { unmaster(b.dataset.ncmfBack); const N = window.HR_NC; if (N && N.refresh) N.refresh(); const y = scrollOf(m); m.innerHTML = mfHTML(); scrollTo_(m, y); }
   }, true);
 
   /* ---------- every ignored case, in one window ---------- */
@@ -26906,7 +26906,7 @@ window.HR_NC2 = (function () {
     if (t === m || t.closest("[data-ncig-close]")) { m.remove(); return; }
     if (m.dataset.mode === "mf") return;
     const b = t.closest("[data-ncig-back]");
-    if (b && m.contains(b)) { unignore(b.dataset.ncigBack); const N = window.HR_NC; if (N && N.refresh) N.refresh(); m.innerHTML = ignHTML(); }
+    if (b && m.contains(b)) { unignore(b.dataset.ncigBack); const N = window.HR_NC; if (N && N.refresh) N.refresh(); const y = scrollOf(m); m.innerHTML = ignHTML(); scrollTo_(m, y); }
   }, true);
   document.addEventListener("keydown", (e) => { const m = $("ncIgn"); if (e.key === "Escape" && m) { e.stopPropagation(); m.remove(); } }, true);
 
@@ -26932,15 +26932,70 @@ window.HR_NC2 = (function () {
     const N = window.HR_NC; if (N) N.close();
     closeIssue(); cur = a;
     const m = document.createElement("div"); m.id = "ncIssue"; m.dataset.nckeep = "1"; m.dir = "rtl"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
-    m.innerHTML = issueHTML(a); document.body.appendChild(m);
+    m.innerHTML = issueHTML(a); document.body.appendChild(m); dropPill();
     const f = m.querySelector("[data-nci-fix],[data-nci-nav]"); if (f) f.focus();
   }
+  const scrollOf = (m) => { const l = (m || $("ncIssue") || document).querySelector(".nci-list"); return l ? l.scrollTop : 0; };
+  const scrollTo_ = (m, y) => { const l = m && m.querySelector(".nci-list"); if (l) l.scrollTop = y; };
   function reopen() {
     const N = window.HR_NC; if (!cur || !N) return;
     N.refresh();
     const a = N.alerts.find((x) => x.key === cur.key);
     if (!a) { closeIssue(); return; }
-    cur = a; const m = $("ncIssue"); if (m) m.innerHTML = issueHTML(a);
+    cur = a; const m = $("ncIssue"); if (m) { const y = scrollOf(m); m.innerHTML = issueHTML(a); scrollTo_(m, y); }
+  }
+
+  /* ---------- v93.39: one after the other, without leaving the list ---------- */
+  let hold = 0, last = null, quietT = 0;
+  const tabNow = () => { const p = document.querySelector(".app"); return (p && p.dataset.tab) || ""; };
+  /* done by the press itself, with nothing to fill in: the row goes and the next one takes its place */
+  const stays = (a, x) => /^(fpnew|mm|code)$/.test(a.key);
+  const DID = { fpnew: "سُجّل في البصمة: ", mm: "اعتُمدت بيانات: ", code: "أُضيف كود: " };
+  const nap = (n) => new Promise((r) => setTimeout(r, n));
+  function redraw(msg, bad, idx) {
+    const N = window.HR_NC, m = $("ncIssue"); if (!m || !cur) return; const a = N.alerts.find((x) => x.key === cur.key), y = scrollOf(m);
+    if (a) { cur = a; m.innerHTML = issueHTML(a); scrollTo_(m, y); }
+    else m.innerHTML = `<div class="nci-bx"><div class="nci-hd"><h3>${esc(cur.title)}</h3><button type="button" class="nci-x" data-nci-close aria-label="إغلاق">×</button></div><div class="nci-empty nci-done">انتهيت من كل الحالات في هذه القائمة ✓</div><div class="nci-ft"><button type="button" class="nc-b" data-nci-close>إغلاق</button></div></div>`;
+    const ft = m.querySelector(".nci-ft"); if (msg && ft) { const s = document.createElement("span"); s.className = "nci-msg" + (bad ? " bad" : ""); s.setAttribute("role", "status"); s.innerHTML = `<bdi>${esc(msg)}</bdi>${last && !bad ? '<button type="button" data-nci-undo>تراجع</button>' : ""}`; ft.appendChild(s); }
+    const B = m.querySelectorAll("[data-nci-fix]"), f = B[Math.min(idx || 0, B.length - 1)] || m.querySelector("[data-nci-close]"); if (f) f.focus({ preventScroll: true, focusVisible: false });
+  }
+  async function inPlace(a, x, btn) {
+    hold = Date.now() + 4000; const N = window.HR_NC, i = +btn.dataset.nciFix, li = btn.closest("li"), e = emps().find((y) => y.id === x.id), was = /^(fpnew|code)$/.test(a.key) && e ? JSON.stringify(e) : ""; last = null;
+    document.documentElement.classList.add("nc-quiet"); clearTimeout(quietT); quietT = setTimeout(() => document.documentElement.classList.remove("nc-quiet"), 4200);   /* the message is said under the list, not over it */
+    if (li) li.classList.add("go"); btn.disabled = true; let gone = false;
+    try { await N.FIXK[a.key].f(x); } catch (er) { console.error(er); }
+    for (let k = 0; k < 10 && !gone; k++) { if (k) await nap(150); N.refresh(); const b = N.alerts.find((y) => y.key === a.key); gone = !b || !b.items.some((y) => y.id === x.id); }
+    if (gone && was) last = { was, key: a.key, name: x.name };
+    if ($("ncIssue") && cur && cur.key === a.key) redraw(gone ? DID[a.key] + (x.name || "") : "لم تكتمل: " + (x.name || "") + ". راجع بياناته أولًا", !gone, i);
+    hold = Date.now() + 380;   /* a double click must not reach the person who moved up */
+  }
+  function undoLast() { const u = last, C = window.HC_CORE; if (!u || !C) return; last = null; C.upsert(JSON.parse(u.was)); const N = window.HR_NC; N.refresh(); try { if (window.HC_UI && !$("panel-hc").hidden) window.HC_UI.render(); } catch (e) {}
+    const a = N.alerts.find((y) => y.key === u.key); if (a && cur && $("ncIssue")) { cur = a; redraw("أُعيد إلى القائمة: " + (u.name || "")); } }
+  /* a form or a window has to be filled: the list comes back by itself when it is closed. If the work is on another page, a button there leads back to the list */
+  const DLG = '[aria-modal="true"],[role="dialog"],[role="alertdialog"],.modal-back:not([hidden]),#hcModal:not([hidden]),#hr-masterdiff,#hrProfile:not([hidden]),#hdCard,#hc-deptmail,#jl-payroll-modal';
+  const shown = () => [...document.querySelectorAll(DLG)].filter((n) => !/^(ncIssue|notifPanel)$/.test(n.id) && !n.closest("#notifPanel") && n.getClientRects().length && getComputedStyle(n).visibility !== "hidden");
+  let watchN = 0;
+  /* run something that opens a window, then call back once every window it opened is closed */
+  function follow(run, slow, back) {
+    const base = new Set(shown()), me = ++watchN, tb = tabNow(); let done = false;
+    setTimeout(() => { try { const r = run(); if (r && r.then) r.then(() => (done = true), () => (done = true)); } catch (e) { console.error(e); }
+      let seen = false, quiet = 0, n = 0; const step = 150, t = setInterval(() => {
+        if (me !== watchN) { clearInterval(t); return; } n++;
+        if (shown().some((q) => !base.has(q))) { seen = true; quiet = 0; return; } quiet += step;
+        if (seen ? quiet >= (slow ? (done ? 900 : 2400) : 450) : n * step >= (done ? 600 : tabNow() !== tb ? 1200 : 2100)) { clearInterval(t); back(); }
+      }, step); }, 60);
+  }
+  function away(a, x) {
+    const N = window.HR_NC, y = scrollOf(), tb = tabNow(); closeIssue(); dropPill();
+    follow(() => N.FIXK[a.key].f(x), /^(term|termnolv|warnnolv|noletter)$/.test(a.key), () => {
+      N.refresh(); if (tabNow() !== tb) { pill(a.key, a.title, y); return; } if ($("ncIssue") || document.documentElement.classList.contains("hr-locked")) return;
+      const b = N.alerts.find((q) => q.key === a.key); if (b) { openIssue(b); scrollTo_($("ncIssue"), y); } });
+  }
+  function dropPill() { const p = $("ncBack"); if (p) p.remove(); }
+  function pill(key, title, y) {
+    const N = window.HR_NC; dropPill(); if (!N.alerts.some((q) => q.key === key)) return; const p = document.createElement("div"); p.id = "ncBack"; p.dir = "rtl"; p.dataset.nckeep = "1";
+    p.innerHTML = `<button type="button" data-ncb>رجوع إلى القائمة: <b>${esc(title)}</b></button><button type="button" data-ncbx aria-label="إخفاء">×</button>`; document.body.appendChild(p);
+    p.onclick = (e) => { if (e.target.closest("[data-ncbx]")) { dropPill(); return; } if (!e.target.closest("[data-ncb]")) return; N.refresh(); const b = N.alerts.find((q) => q.key === key); dropPill(); if (b) { openIssue(b); scrollTo_($("ncIssue"), y); } else if (window.HR_TOAST) window.HR_TOAST("انتهيت من كل الحالات في هذه القائمة"); };
   }
   document.addEventListener("click", (ev) => {
     const m = $("ncIssue"); if (!m || !ev.target.closest) return;
@@ -26949,13 +27004,14 @@ window.HR_NC2 = (function () {
     if (!m.contains(t) || !cur) return;
     const a = cur, N = window.HR_NC;
     const fx = t.closest("[data-nci-fix]");
-    if (fx) { const x = a.items[+fx.dataset.nciFix]; closeIssue(); setTimeout(() => { try { N.FIXK[a.key].f(x); } catch (e) { console.error(e); } setTimeout(() => N && N.refresh(), 1600); }, 60); return; }
+    if (t.closest("[data-nci-undo]")) { undoLast(); return; }
+    if (fx) { const x = a.items[+fx.dataset.nciFix]; if (!x || Date.now() < hold) return; if (stays(a, x)) { inPlace(a, x, fx); return; } away(a, x); return; }
     const ig = t.closest("[data-nci-ign]");
     if (ig) { const x = a.items[+ig.dataset.nciIgn]; ask("تجاهل " + (x.name || ""), "اكتب سبب تجاهل هذه الحالة. يُحفظ السبب ويمكنك إلغاء التجاهل لاحقًا.").then((r) => { if (r == null) return; ignoreItem(a.key, x, r, a); reopen(); }); return; }
     const ui = t.closest("[data-nci-unign]"); if (ui) { unignore(ui.dataset.nciUnign); reopen(); return; }
     const mf = t.closest("[data-nci-mf]");
     if (mf) { const x = a.items[+mf.dataset.nciMf]; ask("الخطأ في شيت الماستر: " + (x.name || ""), "تنتقل الحالة إلى قائمة «بانتظار تصحيح الماستر» ولا تُحسب تجاهلًا. اكتب القيمة الصحيحة أو ملاحظة لمن يعدّل الماستر.", { optional: true }).then((r) => { if (r == null) return; markMaster(a, x, r); reopen(); }); return; }
-    if (t.closest("[data-nci-nav]")) { closeIssue(); try { a.nav(); } catch (e) {} }
+    if (t.closest("[data-nci-nav]")) { const tb = tabNow(), y = scrollOf(); closeIssue(); try { a.nav(); } catch (e) {} setTimeout(() => { if (tabNow() !== tb) pill(a.key, a.title, y); }, 500); }
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("ncIssue") && !document.querySelector(".nc-ask")) closeIssue(); });
 
@@ -26987,7 +27043,7 @@ window.HR_NC2 = (function () {
     }, 2500);
   }
 
-  return { sev, why, filter, markMaster, mfPrune, openMf, inCycle, curEmps, ask, noteHide, lvActiveM, lvFix, mmDesc, alertsHTML, openIssue, closeIssue, daily };
+  return { sev, why, filter, markMaster, mfPrune, openMf, inCycle, curEmps, ask, noteHide, lvActiveM, lvFix, mmDesc, alertsHTML, follow, openIssue, closeIssue, daily };
 })();
 
 /* =====================================================================
@@ -31734,7 +31790,17 @@ html[data-theme=dark] .mbr,html.dark .mbr{background:#141F36;border-color:#24324
     else if ("rcpadd" in d) { const R = raw(); if (!R.length || R[R.length - 1].b) { R.push({ b: "", to: "", cc: "" }); S().set("mail.branch", R); } redraw(`[data-rcpn="${R.length - 1}"]`); }
   });
 })();
-</script><style id="hrSet93Css">/* v93: Settings, side list + one calm page */
+</script><style id="hrNciCss">#ncIssue li.go{opacity:.35;transition:opacity .12s}
+#ncIssue .nci-msg{flex:1;min-width:180px;display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:#1B7A48}#ncIssue .nci-msg.bad{color:#C2323A}
+#ncIssue .nci-msg button{border:0;background:none;color:#1E5BC6;font:inherit;text-decoration:underline;cursor:pointer;padding:4px 6px;border-radius:6px}
+#ncIssue .nci-ft{align-items:center;flex-wrap:wrap}#ncIssue .nci-done{color:#1B7A48;font-weight:700}
+html.nc-quiet :is(#toast,#hcToast,#hrQt),html:has(#ncIssue) #notifIntro{display:none!important}
+#ncBack{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:9000;display:flex;align-items:center;max-width:calc(100vw - 24px);background:#1E5BC6;color:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(15,30,58,.32);font-family:"Cairo",sans-serif;overflow:hidden}
+#ncBack button{border:0;background:none;color:inherit;font:600 14px/1.5 inherit;font-family:inherit;padding:10px 16px;cursor:pointer}#ncBack [data-ncbx]{padding:10px 14px;font-size:18px;border-inline-start:1px solid rgba(255,255,255,.28)}#ncBack button:hover{background:rgba(255,255,255,.12)}#ncBack button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+html.hrm #ncBack{bottom:calc(86px + env(safe-area-inset-bottom,0px))}html.hr-locked #ncBack{display:none}
+html[data-theme=dark] #ncIssue .nci-msg{color:#7ED6A5}html[data-theme=dark] #ncIssue .nci-msg.bad{color:#FF9C96}html[data-theme=dark] #ncIssue .nci-msg button{color:#8FB8FF}
+@media print{#ncBack{display:none}}
+</style><style id="hrSet93Css">/* v93: Settings, side list + one calm page */
 #hrSet .hs-win{flex-direction:row;max-width:1200px;height:min(840px,100%);background:#F3F6FB;position:relative}
 #hrSet .hs-side{width:268px;flex:none;box-sizing:border-box;background:#fff;border-inline-end:1px solid #E3E9F2;padding:22px 16px 14px;display:flex;flex-direction:column;gap:14px;min-height:0}
 #hrSet .hs-brand{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 6px}
@@ -32476,7 +32542,7 @@ html.ux.cn-on[data-theme=dark] .cn-foot{border-color:#2a3d5e}
   new MutationObserver(()=>setTimeout(()=>{const top=$("uxTop");if(top&&top.dataset.cn)menus(top)},60)).observe(document.documentElement,{attributes:true,attributeFilter:["data-ui"]});
   window.addEventListener("resize",()=>{clearTimeout(ctx._t);ctx._t=setTimeout(ctx,700)});
 })();
-</script><style id="hrVerCss">.ux-brand{position:relative}.hr-ver{position:absolute;top:0;right:100%;margin:0 8px 0 0;direction:ltr;border:0;background:none;color:rgba(255,255,255,.45);font:600 10px/1 inherit;font-family:inherit;padding:2px 0;cursor:pointer;white-space:nowrap;width:max-content;letter-spacing:.2px}.hr-ver:hover{color:rgba(255,255,255,.85)}.hr-ver:focus-visible{outline:1px solid #fff;outline-offset:2px;color:#fff}.hr-ver.busy{color:rgba(255,255,255,.85);cursor:progress}html.hrm .hr-ver{font-size:9px;top:100%;right:0;margin:1px 0 0}</style><script>window.HR_VER="93.38";window.HR_VERDATE="2026-12-26";</script><script id="hrVerJs">/* v93: the update number on the main screen, under the logo, so each member sees which update they are on. A click looks for a newer one. */
+</script><style id="hrVerCss">.ux-brand{position:relative}.hr-ver{position:absolute;top:0;right:100%;margin:0 8px 0 0;direction:ltr;border:0;background:none;color:rgba(255,255,255,.45);font:600 10px/1 inherit;font-family:inherit;padding:2px 0;cursor:pointer;white-space:nowrap;width:max-content;letter-spacing:.2px}.hr-ver:hover{color:rgba(255,255,255,.85)}.hr-ver:focus-visible{outline:1px solid #fff;outline-offset:2px;color:#fff}.hr-ver.busy{color:rgba(255,255,255,.85);cursor:progress}html.hrm .hr-ver{font-size:9px;top:100%;right:0;margin:1px 0 0}</style><script>window.HR_VER="93.39";window.HR_VERDATE="2026-12-26";</script><script id="hrVerJs">/* v93: the update number on the main screen, under the logo, so each member sees which update they are on. A click looks for a newer one. */
 (function () {
   const V = String(window.HR_VER || ""), D = String(window.HR_VERDATE || "");
   if (!V) return;
