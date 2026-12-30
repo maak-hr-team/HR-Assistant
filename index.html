@@ -81,7 +81,7 @@ html.hrm #hrUpdPill{top:auto;bottom:16px;left:50%;transform:translateX(-50%);bac
    when a newer version is uploaded, a notice offers «تحديث الآن». Data stays in this browser as before. */
 (function () {
   "use strict";
-  window.HR_BUILD = "93.dd84";
+  window.HR_BUILD = "93.f631";
   /* hr-keep: what someone is doing is put aside just before an update and put back after it: the contract page (both kinds, with the card photo), the letter page, and the note box. It stays on this laptop
      (IndexedDB, one record for each open tab), is deleted as soon as it is put back, and never holds a password. */
   window.HR_KEEP = (function () {
@@ -6877,8 +6877,40 @@ window.HR_PEN_REG = [
 
   <div class="grid">
     <div class="col">
+      <section class="step" aria-labelledby="ct-s0" data-mode="renew">
+        <div class="step-h"><span class="step-n">1</span><h2 id="ct-s0">الموظف</h2><span class="hint" id="ct-xlSummary"></span></div>
+        <div class="field">
+          <input type="text" id="ct-xlSearch" autocomplete="off" aria-label="ابحث عن الموظف في شيت الماستر" placeholder="اكتب اسم الموظف أو كوده أو رقمه القومي">
+          <div class="results" id="ct-xlResults"></div>
+          <div class="match" id="ct-xlMatch" aria-live="polite"></div>
+          <button class="btn" id="ct-xlFiles" type="button" hidden>ارفع شيت الماستر</button>
+          <div class="xlloaded" id="ct-xlLoaded" hidden>
+            <b id="ct-xlName" dir="ltr" style="text-align:right"></b>
+            <details class="map" id="ct-xlMap" hidden>
+              <summary>تعديل الأعمدة</summary>
+              <div class="two">
+                <div class="field"><label for="ct-xlSheet">الورقة</label><select id="ct-xlSheet"></select></div>
+                <div class="field"><label for="ct-xlCol_hire">عمود تاريخ التعيين</label><select id="ct-xlCol_hire"></select></div>
+                <div class="field"><label for="ct-xlCol_nid">عمود الرقم القومي</label><select id="ct-xlCol_nid"></select></div>
+                <div class="field"><label for="ct-xlCol_name">عمود الاسم</label><select id="ct-xlCol_name"></select></div>
+              </div>
+            </details>
+            <button class="linkbtn" id="ct-xlBuiltin" type="button" hidden>الرجوع إلى شيت الماستر</button>
+          </div>
+          <details class="map" id="ct-xlUpdate">
+            <summary>استخدام ملف Excel آخر لهذه المرة</summary>
+            <div class="drop small" id="ct-xlDrop" tabindex="0" role="button" aria-label="اختر ملف الموظفين" style="margin-top:8px">
+              <strong>اسحب ملف Excel إلى هنا أو اضغط للاختيار</strong>
+              يُستخدم بدل شيت الماستر حتى تغلق الصفحة
+            </div>
+          </details>
+          <input type="file" id="ct-xlFile" accept=".xlsx,.xlsm,.xls,.csv" hidden>
+          <span class="status" id="ct-xlStatus"></span>
+        </div>
+      </section>
+
       <section class="step" aria-labelledby="ct-s1">
-        <div class="step-h"><span class="step-n">1</span><h2 id="ct-s1">البطاقة</h2><span class="hint">وجه البطاقة، وظهرها إن أردت</span></div>
+        <div class="step-h"><span class="step-n"><span data-mode="contract">1</span><span data-mode="renew">2</span></span><h2 id="ct-s1">البطاقة</h2><span class="hint"><span data-mode="contract">وجه البطاقة، وظهرها إن أردت</span><span data-mode="renew">اختيارية، للتأكد أن الملحق للموظف نفسه</span></span></div>
         <div class="drop" id="ct-drop" tabindex="0" role="button" aria-label="اختر صورة البطاقة">
           <strong>اسحب صورة البطاقة إلى هنا أو اضغط للاختيار</strong>
           ويمكنك أيضًا لصق الصورة (Ctrl+V)
@@ -6898,7 +6930,7 @@ window.HR_PEN_REG = [
       </section>
 
       <section class="step" aria-labelledby="ct-s2">
-        <div class="step-h"><span class="step-n">2</span><h2 id="ct-s2">بيانات البطاقة</h2><span class="hint">راجعها وعدّل ما يلزم</span></div>
+        <div class="step-h"><span class="step-n"><span data-mode="contract">2</span><span data-mode="renew">3</span></span><h2 id="ct-s2"><span data-mode="contract">بيانات البطاقة</span><span data-mode="renew">بيانات الموظف</span></h2><span class="hint"><span data-mode="contract">راجعها وعدّل ما يلزم</span><span data-mode="renew">تأتي من شيت الماستر</span></span></div>
         <div class="field">
           <label for="ct-name">الاسم</label>
           <input type="text" id="ct-name" autocomplete="off" placeholder="مثال: هانى ايهاب فؤاد محمد سالم">
@@ -6964,36 +6996,7 @@ window.HR_PEN_REG = [
       </section>
 
       <section class="step" aria-labelledby="ct-s3r" data-mode="renew">
-        <div class="step-h"><span class="step-n">3</span><h2 id="ct-s3r">بيانات التجديد</h2></div>
-        <div class="field">
-          <span class="label">قائمة الموظفين</span>
-          <div class="xlloaded" id="ct-xlLoaded" hidden>
-            <b id="ct-xlName" dir="ltr" style="text-align:right"></b>
-            <span id="ct-xlSummary"></span>
-            <details class="map" id="ct-xlMap" hidden>
-              <summary>تعديل الأعمدة</summary>
-              <div class="two">
-                <div class="field"><label for="ct-xlSheet">الورقة</label><select id="ct-xlSheet"></select></div>
-                <div class="field"><label for="ct-xlCol_hire">عمود تاريخ التعيين</label><select id="ct-xlCol_hire"></select></div>
-                <div class="field"><label for="ct-xlCol_nid">عمود الرقم القومي</label><select id="ct-xlCol_nid"></select></div>
-                <div class="field"><label for="ct-xlCol_name">عمود الاسم</label><select id="ct-xlCol_name"></select></div>
-              </div>
-            </details>
-            <div class="match" id="ct-xlMatch" aria-live="polite"></div>
-            <input type="text" id="ct-xlSearch" autocomplete="off" placeholder="ابحث في القائمة بالاسم أو الكود أو الرقم القومي">
-            <div class="results" id="ct-xlResults"></div>
-          </div>
-          <details class="map" id="ct-xlUpdate">
-            <summary>تحديث القائمة من ملف Excel أحدث</summary>
-            <div class="drop small" id="ct-xlDrop" tabindex="0" role="button" aria-label="اختر ملف الموظفين" style="margin-top:8px">
-              <strong>اسحب ملف Excel إلى هنا أو اضغط للاختيار</strong>
-              يُستعمل بدل القائمة المثبّتة حتى تغلق الصفحة
-            </div>
-            <button class="linkbtn" id="ct-xlBuiltin" type="button" hidden>الرجوع إلى القائمة المثبّتة</button>
-          </details>
-          <input type="file" id="ct-xlFile" accept=".xlsx,.xlsm,.xls,.csv" hidden>
-          <span class="status" id="ct-xlStatus"></span>
-        </div>
+        <div class="step-h"><span class="step-n">4</span><h2 id="ct-s3r">بيانات التجديد</h2></div>
         <div class="two">
           <div class="field">
             <label for="ct-hire">تاريخ التعيين</label>
@@ -7007,7 +7010,7 @@ window.HR_PEN_REG = [
         <div class="field">
           <label for="ct-curEnd">تاريخ انتهاء العقد الحالي</label>
           <input type="date" id="ct-curEnd">
-          <span class="note">يُحسب من تاريخ التعيين ورقم الملحق. عدّله إن كان التجديد السابق أقصر من سنة.</span>
+          <span class="note" id="ct-curEndNote">يُحسب من تاريخ التعيين ورقم الملحق. عدّله إن كان التجديد السابق أقصر من سنة.</span>
         </div>
         <div class="field">
           <span class="label">مدة التجديد</span>
@@ -10121,6 +10124,7 @@ function parseEmployeeRows(rows, settings, opts) {
     nid: headerIndex(h, ["National ID", "الرقم القومي", "الرقم القومى"]),
     br: headerIndex(h, ["Branch", "Location", "الفرع"]),
     st: headerIndex(h, ["Status", "حالة الموظف", "Employee Status", "Emp Status", "Emp. Status", "الحالة", "حاله الموظف", "حالة العامل", "الحاله"]),
+    addr: headerIndex(h, ["Address", "Home Address", "العنوان", "عنوان الموظف", "عنوان السكن", "محل الاقامة", "محل الإقامة"]),
     term: headerIndex(h, ["Termination Date", "تاريخ الاستقاله", "تاريخ الاستقالة"]),
     hire: lastIdx("تاريخ التعيين") >= 0 ? lastIdx("تاريخ التعيين") : headerIndex(h, ["Hiring Date"])
   };
@@ -10131,9 +10135,9 @@ function parseEmployeeRows(rows, settings, opts) {
     const nidV = String(ix.nid >= 0 && r[ix.nid] != null ? r[ix.nid] : "").replace(/\D/g, "");
     /* resigned employees may have no code: they are kept by national ID */
     const key = code || (nidV.length === 14 ? "n" + nidV : "");
-    if (!key || !rawName || by.has(key)) continue;
-    const isAr = /[\u0600-\u06FF]/.test(rawName);
     const st = ix.st >= 0 ? cleanSpaces(r[ix.st]) : "";
+    if (!key || !rawName || (by.has(key) && !(by.get(key).terminated && !opts.leavers && !/terminated|استقال|leaver/i.test(st)))) continue;
+    const isAr = /[\u0600-\u06FF]/.test(rawName);
     const rawTitle = ix.title >= 0 ? cleanSpaces(r[ix.title]) : "";
     const title = isAr ? (arTitleToEn(rawTitle) || mapTitleFuzzy(settings, rawTitle) || "") : titleFromMaster(settings, rawTitle);
     const loc = mapLocationAr(settings, ix.br >= 0 ? r[ix.br] : null);
@@ -10147,16 +10151,21 @@ function parseEmployeeRows(rows, settings, opts) {
       status: st || (opts.leavers ? "Leaver" : ""), terminated: !!opts.leavers || /terminated|استقال|leaver/i.test(st), hireDate: ix.hire >= 0 ? toISO(r[ix.hire]) : null,
       terminationDate: ix.term >= 0 ? toISO(r[ix.term]) : null
     });
+    if (ix.addr >= 0 && cleanSpaces(r[ix.addr]).length > 4) by.get(key).address = cleanSpaces(r[ix.addr]).slice(0, 200);
   }
   return [...by.values()];
 }
 /* every sheet of the employees workbook (active list, leaver list): active entries first, then those only on the leavers sheet */
 function parseEmployeeBook(sheets, settings) {
   const out = [], seenCode = new Set(), seenNid = new Set();
-  let any = false;
+  let any = false; const lists = [];
   for (const { name, rows } of sheets) {
     let list; try { list = parseEmployeeRows(rows, settings, { leavers: /leav|استقال|ترك|مستقيل|inactive|in-active|terminat|resign|غير نشط|منته/i.test(name) }); any = true; } catch (e) { continue; }
+    lists.push(list);
+  }
+  for (const gone of [false, true]) for (const list of lists) {
     for (const e of list) {
+      if (!!e.terminated !== gone) continue;
       if ((e.code && seenCode.has(+e.code)) || (e.nid && seenNid.has(e.nid))) continue;
       if (e.code) seenCode.add(+e.code); if (e.nid) seenNid.add(e.nid);
       out.push(e);
@@ -15380,6 +15389,7 @@ function setMode(mode) {
   document.querySelectorAll("#ct .modebtn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.to === mode)));
   $("pageTitle").textContent = mode === "renew" ? "ملحق تجديد عقد عمل" : "عقد عمل محدد المدة";
   try { localStorage.setItem(MODE_KEY, mode); } catch {}
+  if (mode === "renew") linkMaster();
   render();
 }
 document.querySelectorAll("#ct .modebtn").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.to)));
@@ -15401,17 +15411,36 @@ window.MASTER_EMPLOYEES = BUILTIN.rows; // exposed so the Absence-Warning-Letter
 function syncMasterEmployees(){ // تحديث قائمة الموظفين المستخدمة فى إنذارات الانقطاع وإنهاء فترة الاختبار بعد رفع شيت Master جديد
   window.MASTER_EMPLOYEES = employees.map(e=>[e.code||"", e.name||"", e.nid||"", e.hire||""]);
 }
-function loadBuiltin() {
-  sheetInfo = null; workbook = null; matched = null;
-  employees = BUILTIN.rows.map(([code, name, nid, hire], i) => ({ row: i + 2, code, name, nid, hire: fromIso(hire) }));
-  syncMasterEmployees();
-  $("xlName").textContent = BUILTIN.source;
-  $("xlSummary").textContent = employees.length
-    ? `${employees.length.toLocaleString("en-US")} موظفًا مثبّتون في السيستم — آخر تحديث ${BUILTIN.updated}.`
-    : "لا توجد قائمة مثبّتة. ارفع ملف الموظفين من «تحديث القائمة».";
-  $("xlLoaded").hidden = false; $("xlMap").hidden = true; $("xlBuiltin").hidden = true; $("xlUpdate").open = !employees.length;
-  setStatus("xlStatus", ""); lookupEmployee(true);
+let masterRef = null, hcMark = "", ownFile = false, picked = null, auto = {};
+const activeHC = () => { const m = new Map(), C = window.HC_CORE; ((C && C.state && C.state.emps) || []).forEach((e) => { const n = String(e.nid || "").replace(/\D/g, ""); if (e.status === "Active" && n.length === 14) m.set(n, e); }); return m; };
+const slash = (iso) => { const d = fromIso(String(iso || "").slice(0, 10)); return d && !isNaN(d) ? dmy(d, "/") : ""; };
+/* called again and again: it does something only when another Master sheet has been uploaded */
+function linkMaster(force) {
+  if (ownFile) return;
+  const B = window.JL_BRIDGE, M = (B && B.employees && B.employees()) || null, ref = M && M.length ? M : null;
+  const X = ((window.HC_CORE || {}).state || {}).emps || [], mark = X.length + "|" + X.filter((e) => e.status === "Active").length;
+  if (!force && ref === masterRef && mark === hcMark) return; masterRef = ref; hcMark = mark;
+  sheetInfo = null; workbook = null; window.MASTER_EMPLOYEES = BUILTIN.rows;
+  const hc = activeHC(), was = matched, byCode = new Map(); hc.forEach((e) => { if (e.code != null && e.code !== "") byCode.set(String(e.code), e); });
+  employees = (ref || []).map((m, i) => {
+    let nid = String(m.nid || "").replace(/\D/g, ""); if (nid.length !== 14) nid = String((byCode.get(String(m.code)) || {}).nid || nid).replace(/\D/g, "");   /* no number in the Master: the one in Headcount, by his code */
+    const h = hc.get(nid) || null, back = !!(h && h.hireDate && (m.terminated || h.prevHire));
+    return { row: i + 2, code: m.code || "", nid, name: clean(m.nameAr || (h && h.nameAr) || ""), nameEn: m.nameEnAuto ? "" : clean(m.nameEn), address: m.address || "", title: m.titleAr || m.title || "",
+      hire: fromIso(String((back ? h.hireDate : m.hireDate) || "").slice(0, 10)), back, gone: !!m.terminated && !h, goneAt: m.terminationDate || "" };
+  });
+  if (ref) { const has = new Set(employees.map((e) => e.nid)); hc.forEach((h, nid) => { if (!has.has(nid)) employees.push({ row: 0, code: h.code || "", nid, name: clean(h.nameAr || ""), nameEn: clean(h.name), address: "", title: h.title || "", hire: fromIso(String(h.hireDate || "").slice(0, 10)), back: false, gone: false, goneAt: "", hcOnly: true }); }); }
+  employees.forEach((e) => { if (e.hire && isNaN(e.hire)) e.hire = null; });
+  const meta = (B && B.employeesMeta && B.employeesMeta()) || {}, st = window.HR_FILES && ref ? window.HR_FILES.state("master") : null;
+  $("xlSummary").textContent = ref ? `من شيت الماستر: ${ref.length.toLocaleString("en-US")} موظف` + (meta.uploadedAt ? `، رُفع ${slash(meta.uploadedAt)}` : "") : "";
+  $("xlFiles").hidden = !!ref; $("xlSearch").disabled = !ref; $("xlLoaded").hidden = true; $("xlMap").hidden = true; $("xlBuiltin").hidden = true; $("xlUpdate").open = false;
+  setStatus("xlStatus", !ref ? "لم يُرفع شيت الماستر على هذا الجهاز بعد. ارفعه مرة واحدة، وسيقرأ منه الملحق تلقائيًا." : st && st.s === "old" ? "مرّ أكثر من شهر على رفع شيت الماستر، فارفع الشيت الجديد من «الملفات»." : "", ref && st && st.s === "old" ? "bad" : "");
+  matched = was ? employees.find((e) => e.nid && e.nid === was.nid && !e.gone) || null : null; if (picked) picked = matched;
+  if ($("xlSearch").value.trim() && !matched) $("xlSearch").dispatchEvent(new Event("input"));
+  if (!matched) lookupEmployee(true);
 }
+function loadBuiltin() { ownFile = false; matched = null; picked = null; linkMaster(true); }
+$("xlFiles").addEventListener("click", () => { if (window.HR_FILES) window.HR_FILES.open(); });
+setInterval(() => { const w = document.querySelector("#ct .wrap"); if (w && w.dataset.app === "renew" && w.getClientRects().length) linkMaster(); }, 1500);
 const RX = {
   nid: /(الرقم القومي|الرقم القومى|رقم قومي|رقم قومى|القومي|national|nid|id\s*no)/i,
   hire: /(تاريخ التعيين|تاريخ التعين|تاريخ الالتحاق|تاريخ الإلتحاق|تاريخ التعاقد|بداية التعاقد|hir|join|start)/i,
@@ -15454,6 +15483,7 @@ function analyseSheet(rows) {
 }
 let workbook = null;
 function loadSheet(name, cols) {
+  ownFile = true; picked = null; $("xlFiles").hidden = true; $("xlSearch").disabled = false;
   const rows = XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, raw: true, defval: "" });
   const a = analyseSheet(rows); if (cols) a.cols = cols;
   sheetInfo = { name, rows, ...a };
@@ -15476,7 +15506,7 @@ function drawMapping() {
   const miss = [];
   if (sheetInfo.cols.nid < 0) miss.push("الرقم القومي"); if (sheetInfo.cols.hire < 0) miss.push("تاريخ التعيين");
   $("xlSummary").textContent = `${employees.length} موظفًا من ورقة «${sheetInfo.name}» — تاريخ التعيين من العمود ${label(sheetInfo.cols.hire)}، والرقم القومي من العمود ${label(sheetInfo.cols.nid)}.`;
-  $("xlLoaded").hidden = false; $("xlMap").hidden = false; $("xlBuiltin").hidden = !BUILTIN.rows.length; $("xlUpdate").open = false;
+  $("xlLoaded").hidden = false; $("xlMap").hidden = false; $("xlBuiltin").hidden = false; $("xlUpdate").open = false;
   setStatus("xlStatus", miss.length ? "لم أتعرّف على عمود: " + miss.join("، ") + ". اختره من «تعديل الأعمدة»." : "", miss.length ? "bad" : "");
   if (miss.length) $("xlMap").open = true;
 }
@@ -15507,12 +15537,31 @@ for (const k of ["nid", "hire", "name"]) $("xlCol_" + k).addEventListener("chang
 });
 
 /* ---------- finding the employee ---------- */
+/* what stands in the three fields came from the list (not from a card, and not typed) */
+const isAuto = () => ["name", "nid"].every((k) => !$(k).value.trim() || $(k).value === auto[k]);
+function fillFrom(e) {
+  auto = { name: e.name, nid: e.nid, address: (window.HR_ADDR && window.HR_ADDR.of({ nid: e.nid, code: e.code })) || e.address || "" };
+  ["name", "nid", "address"].forEach((k) => { $(k).value = auto[k]; $(k).classList.remove("invalid"); $(k).dispatchEvent(new Event("change", { bubbles: true })); });
+}
+/* what Headcount knows about his last renewal */
+function lastRenewal(e) {
+  curEndNote("");
+  const h = activeHC().get(e.nid); if (!h || !h.lastRenewal) return;
+  const from = fromIso(String(h.lastRenewal).slice(0, 10)); if (!from || isNaN(from) || (e.hire && from <= e.hire)) return;
+  const end = (h.renewEnd && fromIso(String(h.renewEnd).slice(0, 10))) || addDays(addMonthsSameDay(from, 12), -1), lim = new Date(); lim.setDate(lim.getDate() + 90);
+  if (end.getTime() > lim.getTime()) { curEndNote(`مسجَّل في Headcount أن عقده مجدَّد حتى ${dmy(end, "/")}، فتأكد قبل إصدار ملحق جديد.`, true); return; }
+  if (h.renewEnd && isoOf(end) !== $("curEnd").value) { $("curEnd").value = isoOf(end); curEndTouched = false; curEndNote(`من آخر تجديد مسجَّل في Headcount (${h.renewMonths || ""} أشهر). راجع رقم الملحق.`); }
+}
+function curEndNote(t, bad) { const n = $("curEndNote"); n.textContent = t || "يُحسب من تاريخ التعيين ورقم الملحق. عدّله إن كان التجديد السابق أقصر من سنة."; n.style.color = bad ? "var(--bad)" : ""; n.style.fontWeight = bad ? "700" : ""; }
 function useEmployee(e, how) {
   matched = e;
-  $("xlSearch").value = e.name || "";   // show the chosen employee in the search box
-  if (e.hire) { $("hire").value = isoOf(e.hire); onHireChange(); }
+  $("xlSearch").value = e.name || e.nameEn || "";   // show the chosen employee in the search box
+  if (e.hire) { $("hire").value = isoOf(e.hire); onHireChange(); lastRenewal(e); }
   const box = $("xlMatch"); box.className = "match " + (e.hire ? "ok" : "bad");
-  box.textContent = `${how}: ${e.name || "—"}` + (e.code ? ` — كود ${e.code}` : ` — صف ${e.row}`) + (e.hire ? ` — تاريخ التعيين ${dmy(e.hire, "/")}` : " — لا يوجد تاريخ تعيين في هذا الصف");
+  box.textContent = `${how}: ${e.name || e.nameEn || "—"}` + (e.code ? ` — كود ${e.code}` : ` — صف ${e.row}`) + (e.hire ? ` — تاريخ التعيين ${dmy(e.hire, "/")}` : " — لا يوجد تاريخ تعيين في هذا الصف");
+  if (e.hcOnly) box.textContent = box.textContent.replace("من شيت الماستر", "غير موجود في شيت الماستر، والبيانات من Headcount");
+  if (e.back) box.textContent += " (Rehire، من Headcount)";
+  if (e.gone) { box.className = "match bad"; box.textContent += ` — ترك العمل${e.goneAt ? " في " + slash(e.goneAt) : ""} حسب شيت الماستر.`; }
   const twins = employees.filter((x) => x !== e && x.nid && x.nid === e.nid);
   if (twins.length) { box.className = "match bad"; box.textContent += ` — تنبيه: الرقم القومي نفسه مسجّل أيضًا باسم ${twins.map((x) => x.name + (x.code ? " (كود " + x.code + ")" : "")).join("، ")} في القائمة، فتأكّد من الموظف الصحيح.`; }
   render();
@@ -15521,34 +15570,38 @@ function lookupEmployee(force) {
   if (!employees.length) return;
   const nid = toWestern($("nid").value).replace(/\D/g, ""), nm = normName($("name").value);
   const byNid = nid.length === 14 ? employees.filter((x) => x.nid === nid) : [];
+  /* an employee chosen from the list stays chosen: a card of somebody else does not replace him, it is refused below */
+  if (picked && matched === picked && nid) return;
   // the same ID can appear twice in the sheet: keep the person already chosen, else the one whose name matches
-  let e = byNid.find((x) => nm && normName(x.name) === nm) || (byNid.includes(matched) ? matched : null) || byNid[0] || null, how = "وُجد بالرقم القومي";
+  let e = byNid.find((x) => nm && normName(x.name) === nm) || (byNid.includes(matched) ? matched : null) || byNid[0] || null, how = ownFile ? "وُجد بالرقم القومي" : "من شيت الماستر";
   if (!e && nm.length >= 6) { e = employees.find((x) => normName(x.name) === nm); how = "وُجد بالاسم"; }
   if (e && (force || e !== matched)) { useEmployee(e, how); return; }
   if (!e && (force || matched)) {
-    if (matched && $("xlSearch").value === (matched.name || "")) $("xlSearch").value = "";
-    matched = null;
+    if (matched && $("xlSearch").value === (matched.name || matched.nameEn || "")) $("xlSearch").value = "";
+    matched = null; picked = null;
     const box = $("xlMatch"); box.className = "match bad";
-    box.textContent = nid || nm ? "لم يُعثر على الموظف في القائمة. ابحث عنه بالاسم أو الكود بالأسفل، أو أدخل تاريخ التعيين يدويًا." : "";
+    box.textContent = nid || nm ? "صاحب البطاقة غير موجود في شيت الماستر. ابحث عنه بالاسم أو الكود، أو ارفع أحدث شيت ماستر." : "";
   }
 }
 $("xlSearch").addEventListener("input", () => {
   const q = $("xlSearch").value.trim(), nq = normName(q), dq = toWestern(q).replace(/\D/g, ""), list = $("xlResults");
   list.replaceChildren();
   if (q.length < 2) return;
-  employees.filter((e) => (nq.length >= 2 && normName(e.name).includes(nq)) || (dq.length >= 4 && (e.nid.includes(dq) || String(e.code || "") === dq))).slice(0, 8).forEach((e) => {
+  const found = window.HR_FUZZY ? window.HR_FUZZY.search(q, employees, (e) => [e.name, e.nameEn].filter(Boolean), (e) => [e.code, e.nid].join(" "), { rank: (e) => (e.gone ? 1 : 0) }).map((x) => x.item)
+    : employees.filter((e) => (nq.length >= 2 && normName(e.name + e.nameEn).includes(nq)) || (dq.length >= 4 && (e.nid.includes(dq) || String(e.code || "") === dq)));
+  found.slice(0, 8).forEach((e) => {
     const b = document.createElement("button"); b.type = "button"; b.className = "result";
-    b.textContent = `${e.name || "—"}${e.code ? " · كود " + e.code : ""} · ${e.nid || "بلا رقم"}${e.hire ? " · " + dmy(e.hire, "/") : ""}`;
+    b.textContent = `${e.name || e.nameEn || "—"}${e.gone ? " · ترك العمل" : ""}${e.code ? " · كود " + e.code : ""} · ${e.nid || "بلا رقم"}${e.hire ? " · " + dmy(e.hire, "/") : ""}`;
     b.onclick = () => {
       list.replaceChildren();
       // the card is the reference: a choice from the list is accepted only if it is the same person
-      const cardNid = toWestern($("nid").value).replace(/\D/g, ""), cardName = clean($("name").value);
-      const back = () => { $("xlSearch").value = matched ? matched.name || "" : ""; };
-      if (!cardNid || !cardName) { back(); showReject("مرفوض", "اقرأ البطاقة أولًا، ثم اختر الموظف.", true); return; }
-      if (e.nid !== cardNid || normName(e.name) !== normName(cardName)) {
-        back(); showReject("مرفوض", `الموظف المختار (${e.name || "—"}) لا يطابق بيانات البطاقة.`, true); return;
-      }
-      useEmployee(e, "اخترته من القائمة");
+      const cardNid = toWestern($("nid").value).replace(/\D/g, "");
+      const back = () => { $("xlSearch").value = matched ? matched.name || matched.nameEn || "" : ""; };
+      if (e.gone) { back(); showReject("لا يمكن التجديد", `${e.name || e.nameEn} ترك العمل${e.goneAt ? " في " + slash(e.goneAt) : ""} حسب شيت الماستر.`, true); return; }
+      if (isAuto()) fillFrom(e);
+      else if (cardNid !== e.nid) { back(); showReject("مرفوض", `الموظف المختار (${e.name || e.nameEn || "—"}) ليس صاحب البطاقة المقروءة. اضغط «ملحق جديد» لتبدأ بموظف آخر.`, true); return; }
+      picked = e;
+      useEmployee(e, ownFile ? "من الملف" : "من شيت الماستر");
     };
     list.append(b);
   });
@@ -15620,14 +15673,16 @@ function renderRenew() {
 function renewMatch(v) {
   const e = matched, rows = [];
   if (!e) {
-    rows.push([false, "الموظف غير موجود في قائمة الموظفين، أو لم يُختر منها"]);
+    rows.push([false, "اختر الموظف من شيت الماستر في الخطوة 1"]);
     return { ok: false, rows };
   }
-  rows.push([!!v.NID && v.NID === e.nid, v.NID === e.nid ? "الرقم القومي مطابق لقائمة الموظفين" : `الرقم القومي في البطاقة (${v.NID || "—"}) لا يطابق القائمة (${e.nid || "—"})`]);
-  const nameOk = !!v.NAME && normName(v.NAME) === normName(e.name);
-  rows.push([nameOk, nameOk ? "الاسم مطابق لقائمة الموظفين" : `الاسم في البطاقة لا يطابق القائمة (${e.name || "—"})`]);
+  if (e.gone) rows.push([false, `ترك العمل${e.goneAt ? " في " + slash(e.goneAt) : ""} حسب شيت الماستر`]);
+  rows.push([!!v.NID && v.NID === e.nid, v.NID === e.nid ? (e.hcOnly ? "الرقم القومي مطابق لـ Headcount" : "الرقم القومي مطابق لشيت الماستر") : `الرقم القومي المكتوب (${v.NID || "—"}) لا يطابق شيت الماستر (${e.nid || "—"})`]);
+  /* the same national ID and every word of the shorter name inside the longer one: the same person, written with one name more or less */
+  const same = !!v.NAME && normName(v.NAME) === normName(e.name), F = window.HR_FUZZY, near = !same && v.NAME && v.NID === e.nid && F && [e.name, e.nameEn].some((n) => { if (!n) return false; const a = F.toks(v.NAME), b = F.toks(n), r = a.length <= b.length ? F.fit(a, b) : F.fit(b, a); return !!r && r.miss === 0 && Math.min(a.length, b.length) >= 2; }), nameOk = same || !!near;
+  rows.push([nameOk, same ? (e.hcOnly ? "الاسم مطابق لـ Headcount" : "الاسم مطابق لشيت الماستر") : nameOk ? `الاسم لنفس الشخص، وهو في الماستر: ${e.name || e.nameEn}` : `الاسم المكتوب لا يطابق شيت الماستر (${e.name || e.nameEn || "—"})`]);
   const hireOk = !!e.hire && $("hire").value === isoOf(e.hire);
-  rows.push([hireOk, hireOk ? "تاريخ التعيين مأخوذ من القائمة" : `تاريخ التعيين لا يطابق القائمة (${e.hire ? dmy(e.hire, "/") : "غير مسجّل"})`]);
+  rows.push([hireOk, hireOk ? (e.back ? "تاريخ إعادة التعيين من Headcount" : e.hcOnly ? "تاريخ التعيين من Headcount" : "تاريخ التعيين من شيت الماستر") : `تاريخ التعيين لا يطابق شيت الماستر (${e.hire ? dmy(e.hire, "/") : "غير مسجّل"})`]);
   return { ok: rows.every((r) => r[0]), rows };
 }
 function drawMatch(v) {
@@ -15696,7 +15751,7 @@ $("addBtn").addEventListener("click", async () => {
 });
 function resetRenew() {
   ["name", "nid", "address", "hire", "curEnd"].forEach((id) => { $(id).value = ""; $(id).classList.remove("invalid"); });
-  $("xlMatch").textContent = ""; $("xlMatch").className = "match"; $("xlSearch").value = ""; $("xlResults").replaceChildren(); matched = null;
+  $("xlMatch").textContent = ""; $("xlMatch").className = "match"; $("xlSearch").value = ""; $("xlResults").replaceChildren(); matched = null; picked = null; auto = {}; curEndNote("");
   clearCard(); setStatus("addStatus", "");
   try { saveCard("renew"); } catch (e) {}
   render(); window.scrollTo({ top: 0, behavior: "smooth" });
@@ -15735,10 +15790,12 @@ function renewDone(title, sub, note, hcOk) {
 }
 $("resetBtn2").addEventListener("click", () => {
   ["name", "nid", "address", "hire", "curEnd"].forEach((id) => { $(id).value = ""; $(id).classList.remove("invalid"); });
-  $("xlMatch").textContent = ""; $("xlSearch").value = ""; $("xlResults").replaceChildren(); matched = null; setStatus("addStatus", ""); $("resetBtn").click();
+  $("xlMatch").textContent = ""; $("xlSearch").value = ""; $("xlResults").replaceChildren(); matched = null; picked = null; auto = {}; curEndNote(""); setStatus("addStatus", ""); $("resetBtn").click();
 });
 ["name", "nid"].forEach((id) => $(id).addEventListener("input", () => lookupEmployee(false)));
 loadBuiltin();
+/* from Headcount: the addendum opens with this employee already chosen */
+window.CT_RENEW = { pick(nid) { nid = String(nid || "").replace(/\D/g, ""); linkMaster(); const e = nid.length === 14 && employees.find((x) => x.nid === nid && !x.gone); if (!e) return false; fillFrom(e); picked = e; useEmployee(e, ownFile ? "من الملف" : "من شيت الماستر"); return true; } };
 try { setMode(localStorage.getItem(MODE_KEY) === "renew" ? "renew" : "contract"); } catch { setMode("contract"); }
 
 render();
@@ -19364,7 +19421,7 @@ window.HC_EXPORT = (function () {
     const upd = () => { const v = $("#r_date").value; $("#r_end").innerHTML = v ? `ينتهي العقد الجديد في <b class="num">${C.fmt(C.contractEnd(e.hireDate, v))}</b>` + (C.contractEnd(e.hireDate, v) < C.todayISO() ? ` <span style="color:#b91c1c">— ما زال قبل اليوم، سيبقى العقد منتهيًا</span>` : "") : ""; };
     $("#r_date").oninput = upd; upd();
     $("#r_ok").onclick = () => { const v = $("#r_date").value; if (!C.parseISO(v)) { toast("اختر تاريخ التجديد"); return; } C.upsert(Object.assign({}, e, { lastRenewal: v })); closeModal(); render(); toast("سُجّل التجديد"); };
-    $("#r_ct").onclick = () => { closeModal(); const t = document.getElementById("tab-ct"); if (t) t.click(); setTimeout(() => { const b = document.querySelector('#ct .modebtn[data-to="renew"]'); if (b) b.click(); }, 60); };
+    $("#r_ct").onclick = () => { closeModal(); const t = document.getElementById("tab-ct"); if (t) t.click(); setTimeout(() => { const b = document.querySelector('#ct .modebtn[data-to="renew"]'); if (b) b.click(); if (window.CT_RENEW && !document.getElementById("ct-name").value.trim()) window.CT_RENEW.pick(e.nid); }, 60); };
   }
   function bindCommon() {
     $$("[data-edit]").forEach((b) => (b.onclick = () => editEmp(b.dataset.edit)));
@@ -21892,7 +21949,7 @@ html[data-ui="en"] .pv-body,html[data-ui="en"] .paperscale,html[data-ui="en"] .s
   var AR=/[؀-ۿ]/, keys=Object.keys(DICT);
   var EXACT=new Map(keys.map(function(k){return[k,DICT[k]]}));
   (function(X){for(var k in X)EXACT.set(k,X[k])})({"الأفضل أن تختار مجلدًا داخل OneDrive، فتبقى النسخة موجودة حتى لو تعطّل اللابتوب.": "Choose a folder inside OneDrive if you can, so the copy survives if the laptop breaks.", "يحفظ النظام نسخة كل يوم تلقائيًا في «التنزيلات». الأفضل أن تختار مجلدًا داخل OneDrive، فتبقى النسخة موجودة حتى لو تعطّل اللابتوب.": "The system saves a copy to Downloads every day. Choose a folder inside OneDrive if you can, so the copy survives if the laptop breaks.", "اختر مجلدًا في OneDrive": "Choose a OneDrive folder", "تغيير المجلد": "Change folder", "يحفظ النظام نسخة كل يوم تلقائيًا في مجلد": "The system saves a copy every day to", "حُفظت نسخة اليوم الاحتياطية تلقائيًا في «التنزيلات»": "Today's backup was saved to Downloads", "تعذّر الحفظ في هذا المجلد، فاختر مجلدًا آخر": "Could not save to this folder. Choose another one", "من التعيينات الجديدة بعد تاريخ الشيت. هذا طبيعي، وسيظهرون في شيت الشهر القادم، فلا تنبيه عليهم.": "hired after the sheet's date. This is normal: they will be in next month's sheet, so nothing is flagged.", "أضفه إلى Headcount": "Add to Headcount", "إذا اعتمدته حلّ محل الشيت الحالي.": "If you accept it, it replaces the current sheet.", "اعتمده رغم ذلك": "Use it anyway", "ارفع شيت Headcount وشيت الماستر من «الملفات» ليقارن النظام بينهما.": "Upload the Headcount and master sheets from Files to compare them.", "الشيت الجديد فيه": "The new sheet has", "موظفًا حاليًا، والشيت الذي عندك فيه": "current employees; the one you have has", "بيانات الشيت الجديد حتى": "The new sheet runs to", "، والذي عندك حتى": ", and the one you have runs to", "بيانات شيت الماستر المرفوع حتى": "The uploaded master sheet runs to", "راجع بياناته": "Review", "صحيح، لا تنبّهني": "This is right, don't flag it", "عندك، وليس في الماستر": "In your sheet, not in the master", "في الماستر، وليس عندك": "In the master, not in your sheet", "عُيّنوا قبل تاريخ الشيت، فالمفترض أن يكونوا فيه. راجع الكود والرقم القومي.": "Hired before the sheet's date, so they should be in it. Check the ID No and the National ID.", "يعملون في فروعك حسب الماستر، ولا يوجدون في Headcount.": "Working in your branches according to the master, but not in Headcount.", "كل موظفيك مطابقون لشيت الماستر.": "All your employees match the master sheet.", "مطابقة الموظفين مع شيت الماستر": "Match with the master sheet", "موظفون في مكان واحد فقط: عندك أو في الماستر": "Employees on one side only: yours or the master", "هذا الشيت أقدم من الشيت الحالي": "This sheet is older than the current one", "هل هذا هو شيت الماستر كاملًا؟": "Is this the full master sheet?", "موظف واحد من التعيينات الجديدة بعد تاريخ الشيت. هذا طبيعي، وسيظهرون في شيت الشهر القادم، فلا تنبيه عليهم.": "One employee hired after the sheet's date. This is normal: they will be in next month's sheet, so nothing is flagged.", "هل هما الشخص نفسه؟": "Are they the same person?", "نعم، اعتمد بيانات Master": "Yes, use the master data", "صحّح الكود": "Correct the ID No", "لن تُنقل بياناته إليها. راجع الكود أولًا.": "His data will not be copied. Check the ID No first.", "الاسم في Master:": "Name in master:", "في Master:": "In master:", "عندك:": "Yours:", "في شيت Master باسم": "in the master sheet belongs to", "عُيّنوا قبل تاريخ شيت الماستر ولا يوجدون فيه، أو يوجدون فيه وليسوا عندك. التعيينات الأحدث من الشيت لا تُحسب.": "Hired before the master sheet's date but not in it, or in it but not in yours. Hires after its date are not counted.", "نزّله أحد أفراد فريقك وفيه أخطاء أو ما لا يطابق MF- Connect. راجعه معه قبل إرساله إلى المرتبات.": "One of your team downloaded it with mistakes, or with records that do not match MF- Connect. Review it before it goes to payroll.", "Joiner and Leaver نزل وفيه أخطاء": "Joiner and Leaver downloaded with mistakes", "تمّت المراجعة": "Reviewed", "موظفون عندك فقط أو في الماستر فقط": "Employees only in your sheet or only in the master", "مطابقة شهرية مع شيت الماستر، دون التعيينات الجديدة": "Monthly match with the master sheet, without new hires", "آخر يوم للإضافة، ويبقى الشهر مفتوحًا حتى نهاية اليوم": "Last day to add. The month stays open until the end of today", "اليوم آخر يوم للإضافة، ويُقفل الشهر بعد نهايته": "Today is the last day to add. The month closes when it ends", "لا تُصدره": "Do not issue it", "أصدره رغم ذلك": "Issue it anyway", "الخطاب مكتوب فيه أن الموظف": "The letter says the employee is", "يعمل حاليًا": "currently employed", "(currently employed)، وهذا غير صحيح.": ", which is not true.", "عدّلت بياناتهم داخل النظام بعد آخر رفع، وفي هذا الشيت القيمة القديمة:": "were edited in the system after the last upload, and this sheet has the old value:", "احتفظ بتعديلاتي هذه بعد رفع الشيت": "Keep these edits of mine after the upload", "سيرجع إلى": "would go back to", "هذا الموظف بلا كود، فلن يُسجَّل في Leavers.": "This employee has no ID No, so he will not be recorded in Leavers.", "اكتب كوده": "Enter his ID No", "لم يُرفع الشيت، وبقي شيت الماستر الحالي كما هو": "The sheet was not uploaded. The current master sheet stays as it was", "الرقم القومي فيه رقم خطأ، فقارنه بالبطاقة": "The National ID has a wrong digit. Compare it with the card"});
-  (function(X){for(var k in X)if(!EXACT.has(k))EXACT.set(k,X[k])})({"عنوان الموظف":"Employee address","يُكتب تلقائيًا من العقد":"Filled in from the contract","حُفظ العنوان":"Address saved","خطابات وإنذارات":"Letters and warnings","نسخ وإرسال":"Copy and send","إنهاء":"End","بعد ترك العمل":"After leaving","الملاحظات":"Notes","لا توجد":"None","السن والنوع":"Age and gender","ضع أي":"Drop any","فاتك أكثر من تحديث، وستنتقل إلى آخر إصدار مباشرة.":"You missed more than one update; you will go straight to the latest version.","العقد والراتب":"Contract and salary","آخر يوم عمل":"Last working day","المرتب يظهر بعد رفع شيت المرتبات.":"Salary appears after the payroll sheet is uploaded.","خلال فترة الاختبار":"During probation","لا توجد ملاحظات على بيانات هذا الموظف":"No notes on this employee","الحالة التأمينية":"Insurance status","إجمالي الراتب عند التعيين":"Gross salary at hiring","قم بتحديثه شهريًا":"Update it monthly","من MF-Connect، قم بتحديثه شهريًا":"From MF-Connect, update it monthly","حان وقت تحديثه":"Update is due","يجب رفع شيت جديد كل شهر":"A new sheet must be uploaded every month","ارفع شيت الشهر الجديد الآن":"Upload the new month’s sheet now","الملفات":"Files","المرتبات":"Payroll","يُحدَّث تلقائيًا":"Updates by itself","محدَّث تلقائيًا":"Updated automatically","لا يحتاج إلى تحديث، يُحدَّث تلقائيًا من السيستم":"No update needed; the system keeps it up to date","رفع شيت جديد":"Upload new sheet","شيت هنا":"sheet here","تقرير الاستقالات":"Resignations report","تقرير التعيينات":"Hiring report","تحديث الشيت":"Update sheet","رفع الشيت":"Upload sheet","تنزيل محدَّثًا":"Download updated","تنزيل الشيتين":"Download both","منطقة أخرى":"Another region","من MF-Connect":"From MF-Connect","لم يُرفع بعد":"Not uploaded yet","أي شيت تريد حذفه؟":"Which sheet do you want to delete?","نعم، ارفعه":"Yes, upload it","شهر واحد":"1 month","نظرة عامة":"Overview","الخط الزمني":"Timeline","العقد والوظيفة":"Contract and job","المستندات والتقييم":"Documents and evaluation","فئة الوظيفة":"Job category","فرع الخطة":"Plan branch","المنطقة":"Region","المسؤول عن التعيين":"Recruiter","محافظة الميلاد":"Birth governorate","إخطار جزاء":"Penalty notice","مسوغات التعيين":"Hiring documents","نسخ البيانات":"Copy data","نسخ جدول للإيميل":"Copy table for e-mail","طباعة":"Print","إنهاء خلال فترة الاختبار":"End during probation","إنهاء العقد":"End contract","آخر الأحداث":"Latest events","الخط الزمني كاملًا":"Full timeline","يظهر في الملف فقط عند الضغط على العين":"Shown only when you press the eye","ابحث عن موظف آخر…":"Search for another employee…","مسح":"Clear","تعديل تاريخ الاستقالة":"Edit resignation date","إضافة إلى Leavers":"Add to Leavers","يُستخدم في الإنذارات وخطابات إنهاء التعاقد.":"Used in warnings and end-of-service letters.","ربط اللابتوب بالموبايل": "Link laptop and phone", "اربط اللابتوب بموبايلك": "Link this laptop to your phone", "ما تعمله على أحدهما يظهر على الآخر: الموظفون، وJoiner and Leaver، والعقود، والخطابات، والإشعارات.": "What you do on one shows on the other: employees, Joiner and Leaver, contracts, letters and notifications.", "ربط موبايل": "Link a phone", "ربط موبايل آخر": "Link another phone", "تنتقل البيانات مشفّرة، ولا يفتحها إلا جهازاك.": "Data travel encrypted. Only your two devices can open them.", "العمل مع زملاء على مجلد OneDrive مشترك": "Work with colleagues on a shared OneDrive folder", "امسح الرمز بكاميرا الموبايل": "Scan the code with the phone's camera", "افتح الكاميرا ووجّهها إلى الرمز.": "Open the camera and point it at the code.", "اضغط الرابط الذي يظهر.": "Tap the link that appears.", "انتظر كلمة «تم الربط».": "Wait until it says it is linked.", "الرمز يعمل مرة واحدة، وينتهي خلال": "The code works once and expires in", "إذا كان النظام مفتوحًا على الموبايل: اضغط زر الربط فيه واكتب": "If the system is open on the phone, press its link button and type", "رمز جديد": "New code", "اضغط «ربط موبايل» وامسح الرمز.": "Press Link a phone and scan the code.", "آخر نقل الآن": "Last sent just now", "آخر ظهور الآن": "Last seen just now", "رجوع": "Back", "اللابتوب والموبايل مرتبطان": "Laptop and phone are linked", "في انتظار الموبايل": "Waiting for the phone", "ما تعمله على أحدهما يظهر على الآخر خلال نصف دقيقة.": "What you do on one shows on the other within half a minute.", "لا يوجد اتصال الآن. ما تعمله محفوظ هنا، وينتقل وحده عند عودة الإنترنت.": "No connection now. Your work is saved here and moves by itself when the internet is back.", "انقل الآن": "Send now", "إلغاء الربط": "Unlink", "إلغاء الربط فقط": "Unlink only", "الموبايل ضاع أو لم يعد معي": "The phone is lost or no longer with me", "اللابتوب (هذا الجهاز)": "Laptop (this device)", "الموبايل (هذا الجهاز)": "Phone (this device)", "الموبايل": "Phone", "اللابتوب": "Laptop", "اربط هذا الموبايل باللابتوب": "Link this phone to the laptop", "ما تعمله على أحدهما يظهر على الآخر.": "What you do on one shows on the other.", "اربط": "Link", "الكود": "Code", "تبقى البيانات على الجهازين، ولا ينتقل شيء بينهما بعد ذلك.": "The data stay on both devices and nothing moves between them any more.", "يُلغى الربط، ويُوقف النظام على الموبايل، وتُمسح بياناته منه أول ما يتصل بالإنترنت.": "Unlinks the phone, stops the system on it, and erases its data as soon as it is online.", "على اللابتوب: اضغط زر الربط أعلى النظام، ثم «ربط موبايل».": "On the laptop: press the link button at the top, then Link a phone.", "امسح الرمز بكاميرا الموبايل، أو اكتب الكود الظاهر تحته هنا.": "Scan the code with the phone's camera, or type the code shown under it here."});
+  (function(X){for(var k in X)if(!EXACT.has(k))EXACT.set(k,X[k])})({"عنوان الموظف":"Employee address","يُكتب تلقائيًا من العقد":"Filled in from the contract","حُفظ العنوان":"Address saved","خطابات وإنذارات":"Letters and warnings","نسخ وإرسال":"Copy and send","إنهاء":"End","بعد ترك العمل":"After leaving","الملاحظات":"Notes","لا توجد":"None","السن والنوع":"Age and gender","ضع أي":"Drop any","اكتب اسم الموظف أو كوده أو رقمه القومي":"Type the employee's name, code or national ID","ارفع شيت الماستر":"Upload the Master sheet","بيانات الموظف":"Employee details","تأتي من شيت الماستر":"From the Master sheet","اختيارية، للتأكد أن الملحق للموظف نفسه":"Optional, to confirm it is the same person","استخدام ملف Excel آخر لهذه المرة":"Use another Excel file this time","الرجوع إلى شيت الماستر":"Back to the Master sheet","فاتك أكثر من تحديث، وستنتقل إلى آخر إصدار مباشرة.":"You missed more than one update; you will go straight to the latest version.","العقد والراتب":"Contract and salary","آخر يوم عمل":"Last working day","المرتب يظهر بعد رفع شيت المرتبات.":"Salary appears after the payroll sheet is uploaded.","خلال فترة الاختبار":"During probation","لا توجد ملاحظات على بيانات هذا الموظف":"No notes on this employee","الحالة التأمينية":"Insurance status","إجمالي الراتب عند التعيين":"Gross salary at hiring","قم بتحديثه شهريًا":"Update it monthly","من MF-Connect، قم بتحديثه شهريًا":"From MF-Connect, update it monthly","حان وقت تحديثه":"Update is due","يجب رفع شيت جديد كل شهر":"A new sheet must be uploaded every month","ارفع شيت الشهر الجديد الآن":"Upload the new month’s sheet now","الملفات":"Files","المرتبات":"Payroll","يُحدَّث تلقائيًا":"Updates by itself","محدَّث تلقائيًا":"Updated automatically","لا يحتاج إلى تحديث، يُحدَّث تلقائيًا من السيستم":"No update needed; the system keeps it up to date","رفع شيت جديد":"Upload new sheet","شيت هنا":"sheet here","تقرير الاستقالات":"Resignations report","تقرير التعيينات":"Hiring report","تحديث الشيت":"Update sheet","رفع الشيت":"Upload sheet","تنزيل محدَّثًا":"Download updated","تنزيل الشيتين":"Download both","منطقة أخرى":"Another region","من MF-Connect":"From MF-Connect","لم يُرفع بعد":"Not uploaded yet","أي شيت تريد حذفه؟":"Which sheet do you want to delete?","نعم، ارفعه":"Yes, upload it","شهر واحد":"1 month","نظرة عامة":"Overview","الخط الزمني":"Timeline","العقد والوظيفة":"Contract and job","المستندات والتقييم":"Documents and evaluation","فئة الوظيفة":"Job category","فرع الخطة":"Plan branch","المنطقة":"Region","المسؤول عن التعيين":"Recruiter","محافظة الميلاد":"Birth governorate","إخطار جزاء":"Penalty notice","مسوغات التعيين":"Hiring documents","نسخ البيانات":"Copy data","نسخ جدول للإيميل":"Copy table for e-mail","طباعة":"Print","إنهاء خلال فترة الاختبار":"End during probation","إنهاء العقد":"End contract","آخر الأحداث":"Latest events","الخط الزمني كاملًا":"Full timeline","يظهر في الملف فقط عند الضغط على العين":"Shown only when you press the eye","ابحث عن موظف آخر…":"Search for another employee…","مسح":"Clear","تعديل تاريخ الاستقالة":"Edit resignation date","إضافة إلى Leavers":"Add to Leavers","يُستخدم في الإنذارات وخطابات إنهاء التعاقد.":"Used in warnings and end-of-service letters.","ربط اللابتوب بالموبايل": "Link laptop and phone", "اربط اللابتوب بموبايلك": "Link this laptop to your phone", "ما تعمله على أحدهما يظهر على الآخر: الموظفون، وJoiner and Leaver، والعقود، والخطابات، والإشعارات.": "What you do on one shows on the other: employees, Joiner and Leaver, contracts, letters and notifications.", "ربط موبايل": "Link a phone", "ربط موبايل آخر": "Link another phone", "تنتقل البيانات مشفّرة، ولا يفتحها إلا جهازاك.": "Data travel encrypted. Only your two devices can open them.", "العمل مع زملاء على مجلد OneDrive مشترك": "Work with colleagues on a shared OneDrive folder", "امسح الرمز بكاميرا الموبايل": "Scan the code with the phone's camera", "افتح الكاميرا ووجّهها إلى الرمز.": "Open the camera and point it at the code.", "اضغط الرابط الذي يظهر.": "Tap the link that appears.", "انتظر كلمة «تم الربط».": "Wait until it says it is linked.", "الرمز يعمل مرة واحدة، وينتهي خلال": "The code works once and expires in", "إذا كان النظام مفتوحًا على الموبايل: اضغط زر الربط فيه واكتب": "If the system is open on the phone, press its link button and type", "رمز جديد": "New code", "اضغط «ربط موبايل» وامسح الرمز.": "Press Link a phone and scan the code.", "آخر نقل الآن": "Last sent just now", "آخر ظهور الآن": "Last seen just now", "رجوع": "Back", "اللابتوب والموبايل مرتبطان": "Laptop and phone are linked", "في انتظار الموبايل": "Waiting for the phone", "ما تعمله على أحدهما يظهر على الآخر خلال نصف دقيقة.": "What you do on one shows on the other within half a minute.", "لا يوجد اتصال الآن. ما تعمله محفوظ هنا، وينتقل وحده عند عودة الإنترنت.": "No connection now. Your work is saved here and moves by itself when the internet is back.", "انقل الآن": "Send now", "إلغاء الربط": "Unlink", "إلغاء الربط فقط": "Unlink only", "الموبايل ضاع أو لم يعد معي": "The phone is lost or no longer with me", "اللابتوب (هذا الجهاز)": "Laptop (this device)", "الموبايل (هذا الجهاز)": "Phone (this device)", "الموبايل": "Phone", "اللابتوب": "Laptop", "اربط هذا الموبايل باللابتوب": "Link this phone to the laptop", "ما تعمله على أحدهما يظهر على الآخر.": "What you do on one shows on the other.", "اربط": "Link", "الكود": "Code", "تبقى البيانات على الجهازين، ولا ينتقل شيء بينهما بعد ذلك.": "The data stay on both devices and nothing moves between them any more.", "يُلغى الربط، ويُوقف النظام على الموبايل، وتُمسح بياناته منه أول ما يتصل بالإنترنت.": "Unlinks the phone, stops the system on it, and erases its data as soon as it is online.", "على اللابتوب: اضغط زر الربط أعلى النظام، ثم «ربط موبايل».": "On the laptop: press the link button at the top, then Link a phone.", "امسح الرمز بكاميرا الموبايل، أو اكتب الكود الظاهر تحته هنا.": "Scan the code with the phone's camera, or type the code shown under it here."});
   (function(X){for(var k in X)EXACT.set(k,X[k])})({"مستلمون حسب القسم": "Recipients by department", "من يستلم إيميل قرار تجديد العقود وفترة الاختبار في كل قسم": "Who receives the renewal and probation e-mails in each department", "قرار فترة الاختبار": "Probation decision", "تصحيح شيت الماستر": "Master sheet corrections", "إيميل لتصحيح الماستر": "E-mail to correct the master", "ميل تصحيح شيت الماستر": "Master sheet correction e-mail", "بيانات مختلفة": "Different data", "تركوا العمل وما زالوا Active": "Left but still Active", "بانتظار التصحيح": "Waiting for correction", "باقي من في فترة الاختبار": "Others in probation", "إيميل للأقسام": "E-mail departments", "موظفون Active مكررون": "Active employees entered twice", "مراجعة التكرار": "Review duplicate", "موظف Active مكرر": "Active employee entered twice", "قرار تجديد العقود": "Contract renewal decision", "حسابي": "My account", "بياناتي": "My details", "الأداء": "Performance", "تقييمي الأسبوعي": "My weekly rating", "الشكل واللغة": "Look and language", "الشكل": "Look", "العقود والخطابات": "Contracts and letters", "الموظفون والشيتات": "Employees and sheets", "الأمان والنسخ": "Security and backup", "اسمك وبياناتك التي تظهر في التوقيع": "Your name and details shown in the signature", "الوضع الليلي وحجم الخط واللغة": "Dark mode, text size and language", "لمن تُرسل، وماذا يُكتب فيها": "Who receives them and what they say", "النماذج، وما يختاره الموظف في العقد": "Templates and contract choices", "مواعيد الشهر، والخطة، وقراءة الملفات": "Month dates, plan and reading files", "ما يذكّرك به النظام ومتى": "What the system reminds you of, and when", "كلمة المرور، والنسخة الاحتياطية، والتحديث": "Password, backup and updates", "ماذا تريد أن تغيّر؟": "What do you want to change?", "إعدادات متقدمة": "Advanced settings", "نادرًا ما تحتاج إليها": "You will rarely need these", "كل تغيير يُحفظ تلقائيًا": "Every change is saved automatically", "حُفظ التغيير": "Change saved", "ابحث: فرع، كلمة المرور": "Search: branch, password", "إعادة هذه الصفحة إلى الأصل": "Reset this page", "لمن تُرسل": "Recipients", "محتوى الإيميل": "E-mail content", "المستلمون (To وCC)": "Recipients (To and CC)", "من يستلم كل نوع من الإيميلات": "Who receives each kind of e-mail", "مستلمون حسب الفرع": "Recipients by branch", "عناوين تُضاف تلقائيًا حسب فرع الموظف": "Added by themselves from the employee's branch", "نص كل إيميل": "Text of each e-mail", "غيّر الكلام وأعمدة الجدول مع معاينة مباشرة": "Change the text and table columns with a live preview", "ما يظهر تحت Best regards في كل إيميل": "Shown under Best regards in every e-mail", "النماذج": "Templates", "نماذج العقود": "Contract templates", "نماذج الخطابات والإنذارات": "Letter and warning templates", "ما يختاره الموظف في العقد": "Choices in the contract", "قوائم الوظيفة والإدارة والدرجة": "Job, department and grade lists", "راتب كل وظيفة": "Salary of each job", "قائمة الفروع في العقد": "Branch list in the contract", "الخطابات وكشف المرتب": "Letters and payslip", "رأس الخطاب وتذييله": "Letter head and footer", "دورة الشهر": "Month cycle", "الخطة": "Plan", "خطة كل فرع": "Plan of each branch", "الشيتات": "Sheets", "النظام لا يقرأ الشيت؟": "Sheet not being read?", "ارفعه هنا واربط أعمدته مرة واحدة": "Upload it here and match its columns once", "أسماء متشابهة": "Similar names", "التوظيف والتقارير": "Recruitment and reports", "التوظيف والمقابلات": "Recruitment and interviews", "أسماء الأعمدة المقبولة": "Accepted column names", "إعدادات Joiner and Leaver": "Joiner and Leaver settings", "حماية النظام": "System protection", "بياناتك": "Your data", "ترتيب التبويبات وإخفاؤها": "Order and hide tabs", "اختصارات لوحة المفاتيح": "Keyboard shortcuts", "حالة النظام": "System status", "آخر ما غيّرته": "Your latest changes", "أضيف مستلمين لفرع معيّن": "Add recipients for a branch", "أضيف شخصًا في CC": "Add someone in CC", "أغيّر نموذج العقد": "Change the contract template", "أكبّر الخط": "Make the text bigger", "أغيّر كلمة المرور": "Change my password", "النظام لا يقرأ الشيت": "A sheet is not being read", "أعدّل نص إيميل": "Edit an e-mail text", "أوقف تنبيهًا": "Turn off an alert", "نسخة CC": "Copy CC", "إضافة فرع": "Add a branch", "حذف الفرع": "Delete branch", "أضف إيميلًا": "Add an e-mail", "يومك": "My Day", "الإعدادات": "Settings", "الرئيسية": "Home", "الإيميلات": "E-mails", "الإشعارات": "Notifications", "التوقيع": "Signature", "النسخة الاحتياطية": "Backup", "لم تأخذ نسخة بعد": "No backup yet", "نسخ احتياطي واستعادة": "Backup and restore", "تحديث النظام": "Update the system", "لا توجد فروع بعد. أضف فرعًا، ثم اكتب من يستلم الإيميلات التي تخص موظفيه.": "No branches yet. Add a branch, then enter who receives e-mails about its employees.", "+ إضافة فرع": "+ Add a branch", "اسم الفرع": "Branch name", "فتح الإيميلات في Outlook": "Open e-mails in Outlook", "طريقة عمل زر «فتح في Outlook» على هذا الجهاز": "How the Outlook button works on this device", "استخدام بياناتي كتوقيع للإيميلات": "Use my details as the e-mail signature", "يُستخدم إذا لم تكتب توقيعًا مخصصًا في صفحة البريد.": "Used when you have not written your own signature.", "شكل الإيميل": "E-mail style", "الخط وحجمه ولون الجدول": "Font, size and table color", "كشف المرتب": "Payslip", "لائحة الجزاءات": "Penalty policy", "أسباب ترك العمل": "Leaving reasons", "التقرير الشهري للإدارة": "Monthly management report", "تغيير كلمة المرور": "Change password", "المساحة المستخدمة": "Storage used", "الترخيص ورقم الإصدار": "License and version", "سجل التغييرات": "Change log", "لوحة الفريق": "Team board", "تفعيل فتح الإيميلات في Outlook": "Turn on opening e-mails in Outlook", "نزّل ملف التفعيل": "Download the setup file", "افتح الإيميل": "Open the e-mail", "لا يعمل؟ افتح الإيميل كملف جاهز": "Not working? Open the e-mail as a ready file", "مرة واحدة على هذا اللابتوب. بعدها، كل ضغطة على «فتح في Outlook» تفتح الإيميل كاملًا وجاهزًا للإرسال.": "Once on this laptop. After that, every press opens the whole e-mail in Outlook, ready to send.", "Outlook على المتصفح": "Outlook in the browser", "الأسهل": "Easiest", "برنامج Outlook على اللابتوب": "Outlook program on the laptop", "ملف جاهز بلا لصق": "Ready file, nothing to paste", "يعمل على أي لابتوب بلا تثبيت. سجّل الدخول بإيميل الشركة أول مرة، ثم الصق الإيميل بـ Ctrl+V.": "Works on any laptop, nothing to install. Sign in with the company e-mail the first time, then paste the e-mail with Ctrl+V.", "تُفتح رسالة جديدة في البرنامج، ثم تلصق الإيميل بـ Ctrl+V.": "A new message opens in the program, then paste the e-mail with Ctrl+V.", "ينزل الإيميل كاملًا بمرفقاته، وتفتحه بـ Open file. يحتاج برنامج Outlook القديم (Classic).": "The whole e-mail is downloaded with its attachments; open it with Open file. Needs classic Outlook.", "الخطوات الباقية": "What is left to do", "لم يفتح؟ فعّل الفتح المباشر": "Did not open? Turn on direct opening", "نسخ الإيميل": "Copy e-mail"});
   var frag=keys.filter(function(k){return k.trim().length>1}).sort(function(a,b){return b.length-a.length});
   var esc=function(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")};
@@ -33563,7 +33620,7 @@ html.ux.cn-on[data-theme=dark] .cn-foot{border-color:#2a3d5e}
   new MutationObserver(()=>setTimeout(()=>{const top=$("uxTop");if(top&&top.dataset.cn)menus(top)},60)).observe(document.documentElement,{attributes:true,attributeFilter:["data-ui"]});
   window.addEventListener("resize",()=>{clearTimeout(ctx._t);ctx._t=setTimeout(ctx,700)});
 })();
-</script><style id="hrVerCss">.ux-brand{position:relative}.hr-ver{position:absolute;top:0;right:100%;margin:0 8px 0 0;direction:ltr;border:0;background:none;color:rgba(255,255,255,.45);font:600 10px/1 inherit;font-family:inherit;padding:2px 0;cursor:pointer;white-space:nowrap;width:max-content;letter-spacing:.2px}.hr-ver:hover{color:rgba(255,255,255,.85)}.hr-ver:focus-visible{outline:1px solid #fff;outline-offset:2px;color:#fff}.hr-ver.busy{color:rgba(255,255,255,.85);cursor:progress}html.hrm .hr-ver{font-size:9px;top:100%;right:0;margin:1px 0 0}</style><script>window.HR_VER="93.55";window.HR_VERDATE="2026-12-28";</script><script id="hrVerJs">/* v93: the update number on the main screen, under the logo, so each member sees which update they are on. A click looks for a newer one. */
+</script><style id="hrVerCss">.ux-brand{position:relative}.hr-ver{position:absolute;top:0;right:100%;margin:0 8px 0 0;direction:ltr;border:0;background:none;color:rgba(255,255,255,.45);font:600 10px/1 inherit;font-family:inherit;padding:2px 0;cursor:pointer;white-space:nowrap;width:max-content;letter-spacing:.2px}.hr-ver:hover{color:rgba(255,255,255,.85)}.hr-ver:focus-visible{outline:1px solid #fff;outline-offset:2px;color:#fff}.hr-ver.busy{color:rgba(255,255,255,.85);cursor:progress}html.hrm .hr-ver{font-size:9px;top:100%;right:0;margin:1px 0 0}</style><script>window.HR_VER="93.56";window.HR_VERDATE="2026-12-28";</script><script id="hrVerJs">/* v93: the update number on the main screen, under the logo, so each member sees which update they are on. A click looks for a newer one. */
 (function () {
   const V = String(window.HR_VER || ""), D = String(window.HR_VERDATE || "");
   if (!V) return;
