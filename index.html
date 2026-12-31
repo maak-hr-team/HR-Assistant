@@ -81,7 +81,7 @@ html.hrm #hrUpdPill{top:auto;bottom:16px;left:50%;transform:translateX(-50%);bac
    when a newer version is uploaded, a notice offers «تحديث الآن». Data stays in this browser as before. */
 (function () {
   "use strict";
-  window.HR_BUILD = "93.6d57";
+  window.HR_BUILD = "93.4d9e";
   /* hr-keep: what someone is doing is put aside just before an update and put back after it: the contract page (both kinds, with the card photo), the letter page, and the note box. It stays on this laptop
      (IndexedDB, one record for each open tab), is deleted as soon as it is put back, and never holds a password. */
   window.HR_KEEP = (function () {
@@ -603,8 +603,8 @@ window.HR_TLFIX();
   /* v93.46: between the laptop and the phone of one person, what is his own goes along too (tasks, hidden notices, payroll sheet, e-mail lists, his name) */
   const LINKED = { "hr.notifs.v1": "auto", "hr.notifs.hidden.v1": "auto", "hr.notifs.ign.v1": "auto", "hr.notifs.hidr.v1": "auto", "hr.notifs.mfix.v1": "auto", "hr.notifs.mfixdone.v1": "auto", "hr.rnw.mail.v1": "auto", "hr.prb.mail.v1": "auto", "hr.mst.mail.v1": "auto",
     "hr.names.v1": "auto", "hc.nodup.v1": "auto", "hc.renewBase.v1": "whole", "hr.sep.done.v1": "auto", "hr.sep.duty.v1": "auto", "hr.perf.res.v1": "auto", "hr.perf.hd.v1": "auto", "hr.perf.bm.v1": "auto", "hr.perf.duty.v1": "auto", "hr.perf.since": "whole", "hr.jl.start.v1": "whole",
-    "hr.jx.v1": "auto", "hr.jx.seen.v1": "auto", "hr.dv.v1": "auto", "ps.raw": "whole", "ps.cfg": "whole", "ps.ct": "whole" };
-  const modeOf = (k) => SHARED[k] || (META.cloud && LINKED[k]) || (typeof k === "string" && k.indexOf("ct.tpl.v1.") === 0 ? "whole" : null);
+    "hr.jx.v1": "auto", "hr.jx.seen.v1": "auto", "hr.dv.v1": "auto", "ps.raw": "whole", "ps.cfg": "whole", "ps.ct": "whole", "ps.wa.num": "auto", "ps.wa.ok": "auto", "jl.sent.v1": "auto", "jl.sentok.v1": "whole" };
+  const modeOf = (k) => SHARED[k] || (META.cloud && (LINKED[k] || (/^ps[.]wa[.][0-9]{4}-[0-9]{1,2}$/.test(k) ? "auto" : null))) || (typeof k === "string" && k.indexOf("ct.tpl.v1.") === 0 ? "whole" : null);
   /* settings that belong to the person, not the team */
   const MINE0 = { profile: 1, general: 1, lock: 1, notif: 1 }, SUB0 = { "mail.sig": 1, "mail.sigAuto": 1 }, MINE1 = { general: 1, lock: 1 };
   const mine = () => (META.cloud ? MINE1 : MINE0), mineSub = () => (META.cloud ? {} : SUB0);
@@ -918,7 +918,7 @@ window.HR_TLFIX();
   "use strict";
   var S = window.HR_SYNC; if (!S) return;
   /* v93.47: linking a phone is put off until the team knows the laptop version. false = nobody sees it; a pair that is already linked goes on working. To bring it back: true */
-  var ON = false;
+  var ON = true;
   try { if (!ON && !window.localStorage.getItem("hr.link.v1") && !window.sessionStorage.getItem("hr.link.go") && !window.sessionStorage.getItem("hr.link.wipe") && !/^#link=/.test(location.hash)) return; } catch (e) {}
   var LK = "hr.link.v1", KEY = "hr.key.v1", DV = "hr.key.dev", GO = "hr.link.go", WIPE = "hr.link.wipe", LS = window.localStorage, SS = window.sessionStorage;
   var get = function (k, d) { try { var v = JSON.parse(LS.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }, put = function (k, v) { try { if (v == null) LS.removeItem(k); else LS.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -34223,7 +34223,7 @@ html.ux.cn-on[data-theme=dark] .cn-foot{border-color:#2a3d5e}
   new MutationObserver(()=>setTimeout(()=>{const top=$("uxTop");if(top&&top.dataset.cn)menus(top)},60)).observe(document.documentElement,{attributes:true,attributeFilter:["data-ui"]});
   window.addEventListener("resize",()=>{clearTimeout(ctx._t);ctx._t=setTimeout(ctx,700)});
 })();
-</script><style id="hrVerCss">.ux-brand{position:relative}.hr-ver{position:absolute;top:0;right:100%;margin:0 8px 0 0;direction:ltr;border:0;background:none;color:rgba(255,255,255,.45);font:600 10px/1 inherit;font-family:inherit;padding:2px 0;cursor:pointer;white-space:nowrap;width:max-content;letter-spacing:.2px}.hr-ver:hover{color:rgba(255,255,255,.85)}.hr-ver:focus-visible{outline:1px solid #fff;outline-offset:2px;color:#fff}.hr-ver.busy{color:rgba(255,255,255,.85);cursor:progress}html.hrm .hr-ver{font-size:9px;top:100%;right:0;margin:1px 0 0}</style><script>window.HR_VER="93.63";window.HR_VERDATE="2026-12-28";</script><script id="hrVerJs">/* v93: the update number on the main screen, under the logo, so each member sees which update they are on. A click looks for a newer one. */
+</script><style id="hrVerCss">.ux-brand{position:relative}.hr-ver{position:absolute;top:0;right:100%;margin:0 8px 0 0;direction:ltr;border:0;background:none;color:rgba(255,255,255,.45);font:600 10px/1 inherit;font-family:inherit;padding:2px 0;cursor:pointer;white-space:nowrap;width:max-content;letter-spacing:.2px}.hr-ver:hover{color:rgba(255,255,255,.85)}.hr-ver:focus-visible{outline:1px solid #fff;outline-offset:2px;color:#fff}.hr-ver.busy{color:rgba(255,255,255,.85);cursor:progress}html.hrm .hr-ver{font-size:9px;top:100%;right:0;margin:1px 0 0}</style><script>window.HR_VER="93.64";window.HR_VERDATE="2026-12-28";</script><script id="hrVerJs">/* v93: the update number on the main screen, under the logo, so each member sees which update they are on. A click looks for a newer one. */
 (function () {
   const V = String(window.HR_VER || ""), D = String(window.HR_VERDATE || "");
   if (!V) return;
